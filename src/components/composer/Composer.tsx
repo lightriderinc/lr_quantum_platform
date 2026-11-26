@@ -2,8 +2,17 @@
 
 import { useRunnableBackends } from "@/hooks/useRunnableBackends";
 import { backendCondition } from "@/lib/backends/availability";
-import { CIRCUIT_SECTIONS, GHZ_ALL_TEMPLATE_NAME, ghzPayload, templatesForQubits } from "@/lib/circuits/templates";
-import { browserStorage, loadAutosave, saveAutosave } from "@/lib/composer/autosave";
+import {
+  CIRCUIT_SECTIONS,
+  GHZ_ALL_TEMPLATE_NAME,
+  ghzPayload,
+  templatesForQubits,
+} from "@/lib/circuits/templates";
+import {
+  browserStorage,
+  loadAutosave,
+  saveAutosave,
+} from "@/lib/composer/autosave";
 import {
   circuitStats,
   formatAngle,
@@ -21,10 +30,26 @@ import {
   type GateName,
   type PlacedGate,
 } from "@/lib/composer/circuit";
-import { editorReducer, initialEditorState, newGateId, type CopiedGate } from "@/lib/composer/editor";
-import { outcomeProbabilities, qubitSummaries, simulate } from "@/lib/composer/statevector";
+import {
+  editorReducer,
+  initialEditorState,
+  newGateId,
+  type CopiedGate,
+} from "@/lib/composer/editor";
+import {
+  outcomeProbabilities,
+  qubitSummaries,
+  simulate,
+} from "@/lib/composer/statevector";
 import type { QuantumCircuitPayload } from "@/lib/quantum/client";
-import { useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import {
   MdAdd,
   MdDeleteOutline,
@@ -61,7 +86,11 @@ const toolButton =
 const iconButton = `${toolButton} w-8 justify-center px-0`;
 
 function isTyping(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable ||
+      ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+  );
 }
 
 export default function Composer({
@@ -75,10 +104,16 @@ export default function Composer({
   /** The template initialCircuit was built from, if any. */
   initialTemplateName?: string;
 }) {
-  const [state, dispatch] = useReducer(editorReducer, initialCircuit ?? STARTER, (c) => ({
-    ...initialEditorState(c),
-    loaded: initialTemplateName ? { name: initialTemplateName, circuit: c } : null,
-  }));
+  const [state, dispatch] = useReducer(
+    editorReducer,
+    initialCircuit ?? STARTER,
+    (c) => ({
+      ...initialEditorState(c),
+      loaded: initialTemplateName
+        ? { name: initialTemplateName, circuit: c }
+        : null,
+    }),
+  );
   const circuit = state.present;
   const [tool, setTool] = useState<GateName | null>(null);
   const [angleText, setAngleText] = useState("pi/2");
@@ -87,7 +122,8 @@ export default function Composer({
   // The template last loaded, and the exact circuit it produced: the
   // Templates button shows its name until the circuit changes (any edit or
   // clear makes a new circuit object).
-  const loadedName = state.loaded?.circuit === circuit ? state.loaded.name : null;
+  const loadedName =
+    state.loaded?.circuit === circuit ? state.loaded.name : null;
 
   // Autosave (lib/composer/autosave.ts): restore once on load, unless a
   // ?template= link chose the circuit; then save every change, debounced.
@@ -96,10 +132,17 @@ export default function Composer({
     if (initialCircuit) return;
     const saved = loadAutosave(browserStorage(), maxQubitsFor(null));
     if (!saved) return;
-    dispatch({ type: "restore", circuit: saved.circuit, templateName: saved.templateName });
+    dispatch({
+      type: "restore",
+      circuit: saved.circuit,
+      templateName: saved.templateName,
+    });
   }, [initialCircuit]);
   useEffect(() => {
-    const t = setTimeout(() => saveAutosave(browserStorage(), circuit, loadedName), AUTOSAVE_DELAY_MS);
+    const t = setTimeout(
+      () => saveAutosave(browserStorage(), circuit, loadedName),
+      AUTOSAVE_DELAY_MS,
+    );
     return () => clearTimeout(t);
   }, [circuit, loadedName]);
   // Backend chosen in the run panel: its qubit count is the editor's limit.
@@ -110,10 +153,14 @@ export default function Composer({
   // The last Compare run's results, kept while the page is open.
   const [compareRun, setCompareRun] = useState<CompareRun | null>(null);
   const { runnable } = useRunnableBackends();
-  const chosenBackend = runMode === "single" ? (runnable.find((b) => b.id === backendId) ?? null) : null;
+  const chosenBackend =
+    runMode === "single"
+      ? (runnable.find((b) => b.id === backendId) ?? null)
+      : null;
   // The chosen backend went Offline or Unavailable: drop the choice, so
   // nothing can be submitted to it (set during render, no effect needed).
-  if (chosenBackend && backendCondition(chosenBackend).blocked) setBackendId(null);
+  if (chosenBackend && backendCondition(chosenBackend).blocked)
+    setBackendId(null);
   const maxQubits = maxQubitsFor(chosenBackend);
 
   const angle = parseAngle(angleText);
@@ -127,20 +174,39 @@ export default function Composer({
   const simulation = useMemo(() => {
     if (circuit.numQubits > PREVIEW_MAX_QUBITS) return null;
     const sv = simulate(circuit);
-    return { state: sv, preview: outcomeProbabilities(circuit, sv), qubits: qubitSummaries(sv) };
+    return {
+      state: sv,
+      preview: outcomeProbabilities(circuit, sv),
+      qubits: qubitSummaries(sv),
+    };
   }, [circuit]);
   const lateMeasures = useMemo(() => gatesAfterMeasure(circuit), [circuit]);
   // The ideal distribution for Compare's reference card (outcome -> probability).
   const ideal = useMemo(
-    () => (simulation ? Object.fromEntries(simulation.preview.outcomes.map((o) => [o.outcome, o.probability])) : null),
+    () =>
+      simulation
+        ? Object.fromEntries(
+            simulation.preview.outcomes.map((o) => [o.outcome, o.probability]),
+          )
+        : null,
     [simulation],
   );
 
   function placeAt(name: GateName, qubit: number, column: number) {
     const def = gateDef(name);
     if (def.arity === 2) {
-      if (pending && pending.name === name && pending.column === column && pending.first !== qubit) {
-        dispatch({ type: "place", name, qubits: [pending.first, qubit], column });
+      if (
+        pending &&
+        pending.name === name &&
+        pending.column === column &&
+        pending.first !== qubit
+      ) {
+        dispatch({
+          type: "place",
+          name,
+          qubits: [pending.first, qubit],
+          column,
+        });
         setPending(null);
       } else {
         setPending({ name: name as PendingGate["name"], column, first: qubit });
@@ -149,12 +215,19 @@ export default function Composer({
     }
     setPending(null);
     if (def.angle && angle === null) return; // the palette shows why
-    dispatch({ type: "place", name, qubits: def.arity === 0 ? [] : [qubit], column, params: def.angle ? [angle!] : undefined });
+    dispatch({
+      type: "place",
+      name,
+      qubits: def.arity === 0 ? [] : [qubit],
+      column,
+      params: def.angle ? [angle!] : undefined,
+    });
   }
 
   function handleCellClick(qubit: number, column: number) {
     setSelectedId(null);
-    if (pending && pending.column === column) placeAt(pending.name, qubit, column);
+    if (pending && pending.column === column)
+      placeAt(pending.name, qubit, column);
     else if (tool) placeAt(tool, qubit, column);
     else setPending(null);
   }
@@ -168,7 +241,12 @@ export default function Composer({
     const gate = circuit.gates.find((g) => g.id === drop.id);
     if (!gate) return;
     const shift = qubit - drop.grabbedQubit;
-    dispatch({ type: "move", id: gate.id, qubits: gate.qubits.map((q) => q + shift), column });
+    dispatch({
+      type: "move",
+      id: gate.id,
+      qubits: gate.qubits.map((q) => q + shift),
+      column,
+    });
   }
 
   function removeGate(id: string) {
@@ -203,7 +281,14 @@ export default function Composer({
     const selected = circuit.gates.find((g) => g.id === selectedId) ?? null;
     if (mod && key === "c" && selected) {
       e.preventDefault();
-      clipboard.current = { gate: { name: selected.name, qubits: selected.qubits, params: selected.params }, column: selected.column };
+      clipboard.current = {
+        gate: {
+          name: selected.name,
+          qubits: selected.qubits,
+          params: selected.params,
+        },
+        column: selected.column,
+      };
     } else if (mod && key === "v" && clipboard.current) {
       e.preventDefault();
       paste(clipboard.current.gate, clipboard.current.column);
@@ -246,9 +331,16 @@ export default function Composer({
     // the run panel beside the rest from lg up.
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_360px]">
       <div className="flex min-w-0 flex-col gap-6">
-        <section className="@container min-w-0 default-radius border-2 border-gray-50 p-4" aria-label="Circuit editor">
+        <section
+          className="@container min-w-0 default-radius border-2 border-gray-50 p-4"
+          aria-label="Circuit editor"
+        >
           <div className="-m-4 p-4 mb-4 border-b-2 border-gray-50 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-1.5" role="toolbar" aria-label="Circuit tools">
+            <div
+              className="flex min-w-0 flex-wrap items-center gap-1.5"
+              role="toolbar"
+              aria-label="Circuit tools"
+            >
               <button
                 type="button"
                 className={iconButton}
@@ -269,7 +361,10 @@ export default function Composer({
               >
                 <MdRedo />
               </button>
-              <span className="mx-1 h-6 w-px shrink-0 bg-gray-200" aria-hidden />
+              <span
+                className="mx-1 h-6 w-px shrink-0 bg-gray-200"
+                aria-hidden
+              />
               <button
                 type="button"
                 className={iconButton}
@@ -281,7 +376,8 @@ export default function Composer({
                 <MdRemove />
               </button>
               <span className="min-w-16 shrink-0 text-center text-sm tabular-nums text-gray-700">
-                {circuit.numQubits} {circuit.numQubits === 1 ? "qubit" : "qubits"}
+                {circuit.numQubits}{" "}
+                {circuit.numQubits === 1 ? "qubit" : "qubits"}
               </span>
               <button
                 type="button"
@@ -299,8 +395,16 @@ export default function Composer({
               >
                 <MdAdd />
               </button>
-              <span className="mx-1 h-6 w-px shrink-0 bg-gray-200" aria-hidden />
-              <button type="button" className={toolButton} onClick={() => dispatch({ type: "measureAll" })} title="Measure every unmeasured qubit">
+              <span
+                className="mx-1 h-6 w-px shrink-0 bg-gray-200"
+                aria-hidden
+              />
+              <button
+                type="button"
+                className={toolButton}
+                onClick={() => dispatch({ type: "measureAll" })}
+                title="Measure every unmeasured qubit"
+              >
                 <MdPlaylistAddCheck /> Measure all
               </button>
               <TemplatesMenu
@@ -315,26 +419,21 @@ export default function Composer({
                   setPending(null);
                 }}
               />
-              <button
-                type="button"
-                className={iconButton}
-                onClick={() => {
-                  dispatch({ type: "clear" });
-                  setSelectedId(null);
-                  setPending(null);
-                }}
-                disabled={circuit.gates.length === 0}
-                aria-label="Clear the circuit"
-                title="Clear the circuit"
-              >
-                <MdDeleteOutline />
-              </button>
             </div>
-            <dl className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm" aria-label="Circuit size">
-              <Stat label="Gates" value={stats.gates} />
-              <Stat label="Depth" value={stats.depth} />
-              <Stat label="Measurements" value={stats.measurements} />
-            </dl>
+            <button
+              type="button"
+              className={iconButton}
+              onClick={() => {
+                dispatch({ type: "clear" });
+                setSelectedId(null);
+                setPending(null);
+              }}
+              disabled={circuit.gates.length === 0}
+              aria-label="Clear the circuit"
+              title="Clear the circuit"
+            >
+              <MdDeleteOutline />
+            </button>
           </div>
 
           {/* Palette beside the grid when the editor is wide enough, above it otherwise. */}
@@ -351,7 +450,18 @@ export default function Composer({
                 angleError={angle === null}
               />
             </div>
-            <div className="flex min-w-0 flex-1 flex-col gap-3">
+            <div className="flex min-w-0 flex-1 flex-col gap-3 @3xl:pl-2 pt-2">
+              <div className="flex justify-end">
+                <dl
+                  className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm"
+                  aria-label="Circuit size"
+                >
+                  <Stat label="Gates" value={stats.gates} />
+                  <Stat label="Depth" value={stats.depth} />
+                  <Stat label="Measurements" value={stats.measurements} />
+                </dl>
+              </div>
+
               <CircuitGrid
                 circuit={circuit}
                 pending={pending}
@@ -370,7 +480,9 @@ export default function Composer({
                 <GateInspector
                   key={`${selectedGate.id}:${selectedGate.params?.[0] ?? ""}`}
                   gate={selectedGate}
-                  onAngle={(params) => dispatch({ type: "setParams", id: selectedGate.id, params })}
+                  onAngle={(params) =>
+                    dispatch({ type: "setParams", id: selectedGate.id, params })
+                  }
                   onRemove={() => removeGate(selectedGate.id)}
                   onDuplicate={() => duplicate(selectedGate)}
                   onDone={() => setSelectedId(null)}
@@ -384,8 +496,17 @@ export default function Composer({
           </div>
         </section>
 
-        {compareRun && <CompareResults key={compareRun.id} run={compareRun} onClose={() => setCompareRun(null)} />}
-        <ProbabilityPanel preview={simulation?.preview ?? null} measuredMidCircuit={lateMeasures} />
+        {compareRun && (
+          <CompareResults
+            key={compareRun.id}
+            run={compareRun}
+            onClose={() => setCompareRun(null)}
+          />
+        )}
+        <ProbabilityPanel
+          preview={simulation?.preview ?? null}
+          measuredMidCircuit={lateMeasures}
+        />
         {/* Side by side on wide screens, stacked otherwise. */}
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
           <QasmPanel qasm={qasm} />
@@ -430,7 +551,12 @@ function TemplatesMenu({
   const templates = templatesForQubits(maxQubits);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const item = (key: string, name: string, description: string, build: () => QuantumCircuitPayload) => (
+  const item = (
+    key: string,
+    name: string,
+    description: string,
+    build: () => QuantumCircuitPayload,
+  ) => (
     <button
       key={key}
       type="button"
@@ -472,7 +598,9 @@ function TemplatesMenu({
         title={loadedName ? `Templates: ${loadedName}` : undefined}
         onClick={() => setOpen((v) => !v)}
       >
-        <span className="truncate">{loadedName ? `Templates: ${loadedName}` : "Templates"}</span>
+        <span className="truncate">
+          {loadedName ? `Templates: ${loadedName}` : "Templates"}
+        </span>
         <MdExpandMore className="shrink-0" />
       </button>
       {open && (
@@ -480,15 +608,24 @@ function TemplatesMenu({
           role="menu"
           className="absolute left-0 top-full z-30 mt-1 max-h-[70vh] w-80 overflow-y-auto default-radius border border-gray-200 bg-white p-1 shadow-lg"
         >
-          <p className="px-3 pb-1 pt-2 text-xs text-gray-500">Loading a template replaces the current circuit.</p>
+          <p className="px-3 pb-1 pt-2 text-xs text-gray-500">
+            Loading a template replaces the current circuit.
+          </p>
           {CIRCUIT_SECTIONS.map((section) => {
             const inSection = templates.filter((t) => t.section === section);
             if (inSection.length === 0) return null;
             return (
               <div key={section} role="group" aria-label={section}>
-                <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400">{section}</p>
+                <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                  {section}
+                </p>
                 {inSection.flatMap((t) => {
-                  const entry = item(t.id, t.name, t.description, () => t.build().payload);
+                  const entry = item(
+                    t.id,
+                    t.name,
+                    t.description,
+                    () => t.build().payload,
+                  );
                   if (t.id !== "ghz") return [entry];
                   return [
                     entry,
@@ -532,9 +669,14 @@ function GateInspector({
   onDone: () => void;
 }) {
   const def = gateDef(gate.name);
-  const [text, setText] = useState(gate.params?.length ? formatAngle(gate.params[0]) : "");
+  const [text, setText] = useState(
+    gate.params?.length ? formatAngle(gate.params[0]) : "",
+  );
   const parsed = parseAngle(text);
-  const where = gate.name === "barrier" ? "every qubit" : gate.qubits.map((q) => `q[${q}]`).join(" and ");
+  const where =
+    gate.name === "barrier"
+      ? "every qubit"
+      : gate.qubits.map((q) => `q[${q}]`).join(" and ");
 
   function commit() {
     if (parsed !== null) onAngle([parsed]);
@@ -559,19 +701,34 @@ function GateInspector({
             spellCheck={false}
             aria-invalid={parsed === null}
             className={`w-28 default-radius border px-2 py-1 font-mono text-sm text-gray-800 focus:outline-none focus:ring-1 ${
-              parsed === null ? "border-red-300 focus:ring-red-300" : "border-gray-200 focus:ring-gray-300"
+              parsed === null
+                ? "border-red-300 focus:ring-red-300"
+                : "border-gray-200 focus:ring-gray-300"
             }`}
           />
         </label>
       )}
       <span className="ml-auto flex items-center gap-2">
-        <button type="button" onClick={onDuplicate} title="Duplicate (Ctrl+D)" className="cursor-pointer text-xs font-medium text-gray-700 hover:underline">
+        <button
+          type="button"
+          onClick={onDuplicate}
+          title="Duplicate (Ctrl+D)"
+          className="cursor-pointer text-xs font-medium text-gray-700 hover:underline"
+        >
           Duplicate
         </button>
-        <button type="button" onClick={onRemove} className="cursor-pointer text-xs font-medium text-red-600 hover:underline">
+        <button
+          type="button"
+          onClick={onRemove}
+          className="cursor-pointer text-xs font-medium text-red-600 hover:underline"
+        >
           Remove
         </button>
-        <button type="button" onClick={onDone} className="cursor-pointer text-xs text-gray-500 hover:underline">
+        <button
+          type="button"
+          onClick={onDone}
+          className="cursor-pointer text-xs text-gray-500 hover:underline"
+        >
           Done
         </button>
       </span>
