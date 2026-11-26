@@ -3,6 +3,7 @@
 import { useRunnableBackends } from "@/hooks/useRunnableBackends";
 import { backendCondition } from "@/lib/backends/availability";
 import { CIRCUIT_SECTIONS, GHZ_ALL_TEMPLATE_NAME, ghzPayload, templatesForQubits } from "@/lib/circuits/templates";
+import { browserStorage, loadAutosave, saveAutosave } from "@/lib/composer/autosave";
 import {
   circuitStats,
   formatAngle,
@@ -20,7 +21,6 @@ import {
   type GateName,
   type PlacedGate,
 } from "@/lib/composer/circuit";
-import { browserStorage, loadAutosave, saveAutosave } from "@/lib/composer/autosave";
 import { editorReducer, initialEditorState, newGateId, type CopiedGate } from "@/lib/composer/editor";
 import { outcomeProbabilities, qubitSummaries, simulate } from "@/lib/composer/statevector";
 import type { QuantumCircuitPayload } from "@/lib/quantum/client";
@@ -35,12 +35,12 @@ import {
   MdUndo,
 } from "react-icons/md";
 import CircuitGrid, { type PendingGate } from "./CircuitGrid";
+import CompareResults, { type CompareRun } from "./CompareResults";
 import GatePalette, { type DragPayload } from "./GatePalette";
 import ProbabilityPanel from "./ProbabilityPanel";
 import QasmPanel from "./QasmPanel";
-import StatePanel from "./StatePanel";
-import CompareResults, { type CompareRun } from "./CompareResults";
 import RunPanel, { type RunMode } from "./RunPanel";
+import StatePanel from "./StatePanel";
 
 // A Bell pair to start from, so the preview and QASM show something useful
 // straight away. Fixed ids keep the server and client render identical.
@@ -247,7 +247,7 @@ export default function Composer({
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_360px]">
       <div className="flex min-w-0 flex-col gap-6">
         <section className="@container min-w-0 default-radius border-2 border-gray-50 p-4" aria-label="Circuit editor">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="-m-4 p-4 mb-4 border-b-2 border-gray-50 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <div className="flex min-w-0 flex-wrap items-center gap-1.5" role="toolbar" aria-label="Circuit tools">
               <button
                 type="button"
@@ -338,8 +338,8 @@ export default function Composer({
           </div>
 
           {/* Palette beside the grid when the editor is wide enough, above it otherwise. */}
-          <div className="flex flex-col gap-4 @3xl:flex-row">
-            <div className="@container shrink-0 @3xl:w-52">
+          <div className="flex flex-col gap-8 @3xl:flex-row">
+            <div className="@container @3xl:border-r-2 @3xl:border-b-0 border-b-2 p-4 border-gray-50 -m-4 shrink-0 @3xl:w-52">
               <GatePalette
                 tool={tool}
                 onPick={(name) => {
