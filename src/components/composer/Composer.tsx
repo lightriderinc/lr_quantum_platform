@@ -54,12 +54,15 @@ import {
   MdAdd,
   MdDeleteOutline,
   MdExpandMore,
+  MdPlayArrow,
   MdPlaylistAddCheck,
   MdRedo,
   MdRemove,
   MdUndo,
 } from "react-icons/md";
+import ModalShell from "../applications/ModalShell";
 import DownloadButton from "../ui/DownloadButton";
+import LRButton from "../ui/LRButton";
 import CircuitGrid, { type PendingGate } from "./CircuitGrid";
 import CompareResults, { type CompareRun } from "./CompareResults";
 import GatePalette, { type DragPayload } from "./GatePalette";
@@ -153,6 +156,8 @@ export default function Composer({
   const [runMode, setRunMode] = useState<RunMode>("single");
   // The last Compare run's results, kept while the page is open.
   const [compareRun, setCompareRun] = useState<CompareRun | null>(null);
+  // The "Configure & run" modal holding the run panel.
+  const [runOpen, setRunOpen] = useState(false);
   const { runnable } = useRunnableBackends();
   const chosenBackend =
     runMode === "single"
@@ -276,7 +281,9 @@ export default function Composer({
   // gate, Escape to cancel. An effect event, so it always sees the current
   // circuit and selection without re-adding the listener.
   const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
-    if (isTyping(e.target)) return;
+    // The run modal handles its own keys (Escape closes it); don't edit the
+    // circuit hidden behind it.
+    if (runOpen || isTyping(e.target)) return;
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
     const selected = circuit.gates.find((g) => g.id === selectedId) ?? null;
@@ -328,9 +335,9 @@ export default function Composer({
 
   return (
     // Each panel is its own bordered frame and adapts to its own width
-    // (container queries), so nothing spills out of it: one column below lg,
-    // the run panel beside the rest from lg up.
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_360px]">
+    // (container queries), so nothing spills out of it. The run panel opens
+    // in a modal from the toolbar's "Configure & run" button.
+    <div className="flex flex-col gap-6">
       <div className="flex min-w-0 flex-col gap-6">
         <section
           className="@container min-w-0 default-radius border-2 border-gray-50 p-4"
@@ -435,13 +442,20 @@ export default function Composer({
                 <MdDeleteOutline />
               </button>
             </div>
-            <div>
+            <div className="flex flex-wrap items-center gap-2">
               <DownloadButton
                 value={qasm}
                 filename="circuit.qasm"
                 mimeType="text/plain"
                 label="Save circuit"
               />
+              <LRButton
+                variant="primary"
+                icon={<MdPlayArrow className="text-lg" />}
+                onClick={() => setRunOpen(true)}
+              >
+                Configure &amp; run
+              </LRButton>
             </div>
           </div>
 
@@ -522,22 +536,33 @@ export default function Composer({
           <StatePanel state={simulation?.state ?? null} />
         </div>
       </div>
-
-      <div className="min-w-0 lg:sticky lg:top-6 lg:self-start">
-        <RunPanel
-          payload={payload}
-          templateName={loadedName}
-          isAuthenticated={isAuthenticated}
-          selectedId={backendId}
-          onSelect={setBackendId}
-          blockers={(backend) => runBlockers(circuit, backend)}
-          onMeasureAll={() => dispatch({ type: "measureAll" })}
-          mode={runMode}
-          onModeChange={setRunMode}
-          ideal={ideal}
-          onCompareRun={setCompareRun}
-        />
-      </div>
+{runOpen && (
+        <ModalShell
+          title="Configure & run"
+          onClose={() => setRunOpen(false)}
+          maxWidth="max-w-2xl"
+        >
+          <div className="mt-4">
+            <RunPanel
+              payload={payload}
+              templateName={loadedName}
+              isAuthenticated={isAuthenticated}
+              selectedId={backendId}
+              onSelect={setBackendId}
+              blockers={(backend) => runBlockers(circuit, backend)}
+              onMeasureAll={() => dispatch({ type: "measureAll" })}
+              mode={runMode}
+              onModeChange={setRunMode}
+              ideal={ideal}
+              onCompareRun={(run) => {
+                setCompareRun(run);
+                // Results show on the page, beneath the editor.
+                setRunOpen(false);
+              }}
+            />
+          </div>
+        </ModalShell>
+      )}
     </div>
   );
 }
