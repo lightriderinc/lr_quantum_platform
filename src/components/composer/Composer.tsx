@@ -536,13 +536,18 @@ export default function Composer({
           <StatePanel state={simulation?.state ?? null} />
         </div>
       </div>
-{runOpen && (
+      {runOpen && (
         <ModalShell
           title="Configure & run"
           onClose={() => setRunOpen(false)}
-          maxWidth="max-w-2xl"
         >
-          <div className="mt-4">
+          {/* What will run, so there's no need to close the modal to check. */}
+          <p className="mt-1 text-sm text-gray-500">
+            {loadedName ?? "Your circuit"}: <span className="font-semibold">{circuit.numQubits}</span>{" "}
+            {circuit.numQubits === 1 ? "Qubit" : "Qubits"} - <span className="font-semibold">{stats.gates}</span>{" "}
+            {stats.gates === 1 ? "gate" : "Gates"} - depth <span className="font-semibold">{stats.depth}</span>
+          </p>
+          <div className="mt-6">
             <RunPanel
               payload={payload}
               templateName={loadedName}
