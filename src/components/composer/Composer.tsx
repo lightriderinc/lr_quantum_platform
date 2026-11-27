@@ -1,5 +1,6 @@
 "use client";
 
+import { handleSignIn } from "@/app/actions/auth";
 import { useRunnableBackends } from "@/hooks/useRunnableBackends";
 import { backendCondition } from "@/lib/backends/availability";
 import {
@@ -449,13 +450,26 @@ export default function Composer({
                 mimeType="text/plain"
                 label="Save circuit"
               />
-              <LRButton
-                variant="primary"
-                icon={<MdPlayArrow className="text-lg" />}
-                onClick={() => setRunOpen(true)}
-              >
-                Configure &amp; run
-              </LRButton>
+              {isAuthenticated ? (
+                <LRButton
+                  variant="primary"
+                  icon={<MdPlayArrow className="text-lg" />}
+                  onClick={() => setRunOpen(true)}
+                >
+                  Configure &amp; run
+                </LRButton>
+              ) : (
+                <p className="text-sm text-gray-600">
+                  <button
+                    type="button"
+                    onClick={() => handleSignIn()}
+                    className="brand-link cursor-pointer"
+                  >
+                    Log in
+                  </button>{" "}
+                  to run this circuit.
+                </p>
+              )}
             </div>
           </div>
 
@@ -536,7 +550,7 @@ export default function Composer({
           <StatePanel state={simulation?.state ?? null} />
         </div>
       </div>
-      {runOpen && (
+      {runOpen && isAuthenticated && (
         <ModalShell
           title="Configure & run"
           onClose={() => setRunOpen(false)}
