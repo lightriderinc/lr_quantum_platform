@@ -59,6 +59,7 @@ import {
   MdRemove,
   MdUndo,
 } from "react-icons/md";
+import DownloadButton from "../ui/DownloadButton";
 import CircuitGrid, { type PendingGate } from "./CircuitGrid";
 import CompareResults, { type CompareRun } from "./CompareResults";
 import GatePalette, { type DragPayload } from "./GatePalette";
@@ -419,21 +420,29 @@ export default function Composer({
                   setPending(null);
                 }}
               />
+              <button
+                type="button"
+                className={iconButton}
+                onClick={() => {
+                  dispatch({ type: "clear" });
+                  setSelectedId(null);
+                  setPending(null);
+                }}
+                disabled={circuit.gates.length === 0}
+                aria-label="Clear the circuit"
+                title="Clear the circuit"
+              >
+                <MdDeleteOutline />
+              </button>
             </div>
-            <button
-              type="button"
-              className={iconButton}
-              onClick={() => {
-                dispatch({ type: "clear" });
-                setSelectedId(null);
-                setPending(null);
-              }}
-              disabled={circuit.gates.length === 0}
-              aria-label="Clear the circuit"
-              title="Clear the circuit"
-            >
-              <MdDeleteOutline />
-            </button>
+            <div>
+              <DownloadButton
+                value={qasm}
+                filename="circuit.qasm"
+                mimeType="text/plain"
+                label="Save circuit"
+              />
+            </div>
           </div>
 
           {/* Palette beside the grid when the editor is wide enough, above it otherwise. */}
