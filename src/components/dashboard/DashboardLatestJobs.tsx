@@ -2,11 +2,11 @@
 
 import DashboardJobRowSkeleton from "@/components/jobs/DashboardJobRowSkeleton";
 import JobDetailModal from "@/components/jobs/JobDetailModal";
-import { COLAB_NOTEBOOKS_BASE_URL } from "@/lib/colab";
 import { fetchJobs, JobRowStatus } from "@/components/jobs/JobsList";
+import { COLAB_NOTEBOOKS_BASE_URL } from "@/lib/colab";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { MdOpenInNew } from "react-icons/md";
+import { MdArrowForward, MdOpenInNew, MdSchema } from "react-icons/md";
 import { SiGooglecolab } from "react-icons/si";
 import { TbAtom2Filled } from "react-icons/tb";
 
@@ -53,12 +53,10 @@ export default function DashboardLatestJobs() {
           Get started with your first quantum job
         </h3>
         <div className="mb-4">
-          <span>
-            Your latest jobs will appear here.
-          </span>
+          <span>Your latest jobs will appear here.</span>
         </div>
 
-        <div>
+        <div className="flex flex-row gap-4 items-center justify-center">
           <a
             href={`${COLAB_NOTEBOOKS_BASE_URL}/quantum-quickstart.ipynb`}
             target="_blank"
@@ -69,6 +67,16 @@ export default function DashboardLatestJobs() {
             <span className="brand-link flex flex-row inline-flex items-center gap-1">
               {" "}
               Google Colab quickstart <MdOpenInNew className="text-xs" />
+            </span>
+          </a>
+          <a
+            href="/composer"
+            className="inline-flex w-fit items-center gap-1.5 default-radius text-sm font-medium text-gray-700 transition-colors"
+          >
+            <MdSchema className="text-md text-gray-400" />
+            <span className="brand-link flex flex-row inline-flex items-center gap-1">
+              {" "}
+              Composer <MdArrowForward className="text-xs" />
             </span>
           </a>
         </div>
