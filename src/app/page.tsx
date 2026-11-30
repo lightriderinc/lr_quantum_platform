@@ -117,18 +117,22 @@ export default async function Home() {
           >
             Send feedback <MdArrowOutward />
           </Link>
-          <a
-            className="text-xs text-gray-700 hover:text-gray-500"
-            href="/legal/privacy"
+          <Link
+            className="inline-flex items-center gap-1 text-xs text-gray-700 hover:text-gray-500"
+            target="_blank"
+            rel="noopener noreferrer"
+            href="https://cloud.lightriderinc.com/legal/privacy"
           >
-            Privacy policy
-          </a>
-          <a
-            className="text-xs text-gray-700 hover:text-gray-500"
-            href="/legal/terms-of-use"
+            Privacy policy <MdArrowOutward />
+          </Link>
+          <Link
+            className="inline-flex items-center gap-1 text-xs text-gray-700 hover:text-gray-500"
+            target="_blank"
+            rel="noopener noreferrer"
+            href="https://cloud.lightriderinc.com/legal/terms"
           >
-            Terms of Use
-          </a>
+            Terms of Use <MdArrowOutward />
+          </Link>
         </div>
       </div>
     </div>
