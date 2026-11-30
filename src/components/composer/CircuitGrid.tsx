@@ -255,7 +255,7 @@ function GateMark({
           <TwoQubitMark gate={gate} lo={lo} rowCenter={rowCenter} ring={ring} />
         ) : (
           <span
-            className={`absolute flex items-center justify-center rounded border font-mono font-semibold ${
+            className={`absolute flex items-center justify-center default-radius border font-mono font-semibold ${
               gate.name === "measure" ? "border-gray-500 bg-gray-700 text-white" : GATE_COLORS[def.color].box
             } ${ring}`}
             style={{
