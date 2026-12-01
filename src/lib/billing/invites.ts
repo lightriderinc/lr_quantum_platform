@@ -30,7 +30,7 @@ const RATE_WINDOW_MS = 24 * 60 * 60 * 1000;
  * has to outlive the deployment that sent it, so a misconfigured variable must
  * not be able to silently aim a fortnight of invites at a dead host.
  */
-const PRODUCTION_ORIGIN = "https://platform.lightriderinc.com";
+const PRODUCTION_ORIGIN = "https://quantum.lightriderinc.com";
 
 /** Fallback when nothing else resolves. Matches package.json's pinned dev port. */
 const LOCAL_ORIGIN = "http://localhost:3001";

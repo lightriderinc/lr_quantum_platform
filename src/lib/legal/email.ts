@@ -30,7 +30,7 @@ function appBaseUrl(): string {
   return (
     process.env.LEGAL_APP_BASE_URL ||
     process.env.NEXT_BASE_URL ||
-    "https://platform.lightriderinc.com"
+    "https://quantum.lightriderinc.com"
   ).replace(/\/+$/, "");
 }
 
@@ -43,7 +43,7 @@ function logoUrl(): string {
   const base = (
     process.env.NEXT_BASE_URL ||
     process.env.LEGAL_APP_BASE_URL ||
-    "https://platform.lightriderinc.com"
+    "https://quantum.lightriderinc.com"
   ).replace(/\/+$/, "");
   return process.env.LEGAL_EMAIL_LOGO_URL || `${base}/lr-email-logo.png`;
 }
@@ -132,7 +132,7 @@ export function renderLegalEmail(p: PendingEmail): {
         </td></tr>
         <tr><td class="lr-footcell" style="padding:20px 40px;border-top:1px solid #eaeaea;">
           <p class="lr-foot" style="margin:0 0 4px;font-size:12px;line-height:1.6;color:#666666;">You're receiving this because you have a Light Rider account.</p>
-          <p class="lr-foot" style="margin:0;font-size:12px;line-height:1.6;color:#666666;">Light Rider Inc. · <a href="${base}" style="color:#ef3b39;text-decoration:none;">platform.lightriderinc.com</a></p>
+          <p class="lr-foot" style="margin:0;font-size:12px;line-height:1.6;color:#666666;">Light Rider Inc. · <a href="${base}" style="color:#ef3b39;text-decoration:none;">quantum.lightriderinc.com</a></p>
         </td></tr>
       </table>
     </td></tr>
@@ -147,7 +147,7 @@ ${summaryText}
 Review the ${label}: ${url}
 
 You're receiving this because you have a Light Rider account.
-Light Rider Inc. · platform.lightriderinc.com`;
+Light Rider Inc. · quantum.lightriderinc.com`;
 
   return { subject, html, text };
 }

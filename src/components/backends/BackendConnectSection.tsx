@@ -69,7 +69,7 @@ function colabUrl(backendId: string | null): string {
  */
 const subscribeToNothing = () => () => {};
 const readOrigin = () => window.location.origin;
-const readOriginOnServer = () => "https://platform.lightriderinc.com";
+const readOriginOnServer = () => "https://quantum.lightriderinc.com";
 
 /**
  * `baseUrl` is the origin the reader is currently on, not a hardcoded
