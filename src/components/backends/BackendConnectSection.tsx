@@ -6,6 +6,7 @@ import LRButton from "@/components/ui/LRButton";
 import { COLAB_NOTEBOOKS_BASE_URL } from "@/lib/colab";
 import { getQuantumBackendId, isPricedPerJob } from "@/lib/quantum/backends";
 import {
+  activeReservation,
   fetchMyReservations,
   isReservationOnlyBackend,
   RESERVATION_PAGE_HREF,
@@ -186,11 +187,7 @@ export default function BackendConnectSection({
     enabled: isAuthenticated && isReservedOnlyBackend,
   });
 
-  const hasActiveReservation = (reservations ?? []).some(
-    (r) =>
-      new Date(r.startTime).getTime() <= now &&
-      now <= new Date(r.endTime).getTime(),
-  );
+  const hasActiveReservation = activeReservation(reservations, now) !== null;
 
   if (!isAuthenticated) {
     return (

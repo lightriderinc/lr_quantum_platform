@@ -23,3 +23,13 @@ export function countByTab(backends: Pick<Backend, "type">[]): Record<BackendTab
   for (const b of backends) counts[backendTab(b)]++;
   return counts;
 }
+
+/** The run panel's backend search: name or provider contains the query, ignoring case. Empty matches all. */
+export function matchesBackendSearch(
+  backend: { name: string; provider?: string | null; providerLabel?: string | null },
+  query: string,
+): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  return [backend.name, backend.provider, backend.providerLabel].some((s) => s?.toLowerCase().includes(q));
+}

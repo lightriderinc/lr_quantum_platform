@@ -25,3 +25,49 @@ export function visibleOutcomes(
   const sorted = Object.entries(counts).sort(([a, x], [b, y]) => y - x || a.localeCompare(b));
   return { shown: showAll ? sorted : sorted.slice(0, RESULT_TOP_OUTCOMES), total: sorted.length };
 }
+
+/** The stored circuit's shape, as far as measured bits go (JobDetail["circuit"]). */
+interface MeasuredCircuit {
+  instructions: { name: string; qubits: number[]; clbits?: number[] }[];
+}
+
+/**
+ * Classical bits a measurement writes, highest first (the left-to-right order
+ * of a label). Null with no circuit or no measurement: keys are shown as they come.
+ */
+export function writtenClbits(circuit: MeasuredCircuit | null | undefined): number[] | null {
+  if (!circuit || !Array.isArray(circuit.instructions)) return null;
+  const written = new Set<number>();
+  for (const inst of circuit.instructions) {
+    if (inst.name !== "measure") continue;
+    const bit = inst.clbits?.[0] ?? inst.qubits?.[0];
+    if (Number.isInteger(bit) && bit >= 0) written.add(bit);
+  }
+  return written.size > 0 ? [...written].sort((a, b) => b - a) : null;
+}
+
+/**
+ * Counts over only the classical bits a measurement writes, highest bit on the
+ * left, the same rule as the composer preview: measuring q0 of two qubits turns
+ * {"00": 480, "01": 520} into {"0": 480, "1": 520}. Unwritten positions are
+ * dropped and keys that then match are merged, so the total is unchanged.
+ * Keys are read with bit 0 on the right; spaces (register separators) are
+ * ignored. A key too short to hold every written bit (already compact) or not
+ * a bitstring is kept as it is.
+ */
+export function measuredCounts(
+  counts: Record<string, number>,
+  circuit: MeasuredCircuit | null | undefined,
+): Record<string, number> {
+  const written = writtenClbits(circuit);
+  if (!written) return counts;
+  const out: Record<string, number> = {};
+  for (const [raw, n] of Object.entries(counts)) {
+    const key = raw.replace(/\s+/g, "");
+    const label = /^[01]+$/.test(key) && key.length > written[0]
+      ? written.map((bit) => key[key.length - 1 - bit]).join("")
+      : raw;
+    out[label] = (out[label] ?? 0) + n;
+  }
+  return out;
+}

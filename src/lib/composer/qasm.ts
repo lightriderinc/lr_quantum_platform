@@ -342,3 +342,24 @@ export function applyQasmEdit(text: string, current: Circuit, maxQubits: number,
     return { kind: "error", line: null, message: "This couldn't be read." };
   }
 }
+
+/**
+ * The OpenQASM panel's status line: "12 lines · In sync", "3 lines · Editing",
+ * or the problem ("4 lines · Line 3: Unknown gate foo"). The panel truncates it
+ * on one line, with this full text as the hover title.
+ */
+export function qasmStatusLine(
+  lineCount: number,
+  problem: { line: number | null; message: string } | null,
+  dirty: boolean,
+  note: string | null,
+): string {
+  const status = problem
+    ? problem.line !== null
+      ? `Line ${problem.line}: ${problem.message}`
+      : problem.message
+    : dirty
+      ? "Editing"
+      : (note ?? "In sync");
+  return `${lineCount} ${lineCount === 1 ? "line" : "lines"} · ${status}`;
+}

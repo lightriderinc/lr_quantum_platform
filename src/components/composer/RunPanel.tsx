@@ -10,16 +10,23 @@ import JobSubmitControls from "@/components/quantum/JobSubmitControls";
 import ShotsInput from "@/components/quantum/ShotsInput";
 import LRButton from "@/components/ui/LRButton";
 import { primeJobAlerts } from "@/hooks/useJobDoneAlerts";
+import { useActiveReservation } from "@/hooks/useActiveReservation";
 import { useJobSubmission } from "@/hooks/useJobSubmission";
 import { useRunnableBackends } from "@/hooks/useRunnableBackends";
 import { backendCondition } from "@/lib/backends/availability";
-import { BACKEND_TABS, backendTab, countByTab, type BackendTab } from "@/lib/backends/tabs";
+import { BACKEND_TABS, backendTab, countByTab, matchesBackendSearch, type BackendTab } from "@/lib/backends/tabs";
 import { backendPriceLabel, FORTE_MINIMUM_PROBE } from "@/lib/composer/backendPrice";
 import type { LrCircuitPayload } from "@/lib/composer/circuit";
 import { COMPARE_MAX, type Distribution } from "@/lib/composer/compare";
 import type { WatchedJob } from "@/lib/composer/jobAlerts";
 import { getQuantumBackendId, isPricedPerJob, type QuantumBackendId } from "@/lib/quantum/backends";
 import { fetchJobPrice } from "@/lib/quantum/client";
+import {
+  RESERVATION_PAGE_HREF,
+  RESERVATION_REQUIRED_LABEL,
+  RESERVATION_REQUIRED_MESSAGE,
+  requiresReservation,
+} from "@/lib/quantum/reservations";
 import type { Backend } from "@/types/backend";
 import { useQueries } from "@tanstack/react-query";
 import Link from "next/link";
@@ -75,15 +82,16 @@ export default function RunPanel({
   onJobSubmitted?: (job: WatchedJob) => void;
 }) {
   const { runnable, loading } = useRunnableBackends();
-  const counts = countByTab(runnable);
 
   const [tab, setTab] = useState<BackendTab>("qpus");
   const [shots, setShots] = useState(1000);
   const [compareShots, setCompareShots] = useState(1000);
   // One name for both modes; in Compare it goes on every job.
   const [jobName, setJobName] = useState("");
-  // Filters the list by name or provider, within the open tab.
+  // Filters the list by name or provider; the tab counts follow it.
   const [search, setSearch] = useState("");
+  const matching = runnable.filter((b) => matchesBackendSearch(b, search));
+  const counts = countByTab(matching);
 
   const selected = runnable.find((b) => b.id === selectedId) ?? null;
   // The hook needs some backend id; with nothing chosen it gets the free
@@ -125,13 +133,18 @@ export default function RunPanel({
     const minimum = forteMinimums[forteIds.indexOf(id)]?.data ?? null;
     return backendPriceLabel(id, mode === "compare" ? compareShots : shots, minimum);
   };
-  const reasons = selected ? blockers(selected) : [];
+  // The real Cepheus runs only inside the user's own reserved window.
+  const reservation = useActiveReservation(
+    isAuthenticated && runnable.some((b) => requiresReservation(getQuantumBackendId(b.id))),
+  );
+  const needsBooking = (b: Backend) => requiresReservation(getQuantumBackendId(b.id)) && !reservation.active;
+  const reasons = selected ? [...(needsBooking(selected) ? [RESERVATION_REQUIRED_MESSAGE] : []), ...blockers(selected)] : [];
   const needsMeasure = payload.instructions.length > 0 && !payload.instructions.some((i) => i.name === "measure");
 
   // Compare: the checked backends, in list order. One that went unavailable
   // or became too small for the circuit simply stops counting.
   const [compareIds, setCompareIds] = useState<string[]>([]);
-  const isDisabled = (b: Backend) => b.qubits < payload.num_qubits || backendCondition(b).blocked;
+  const isDisabled = (b: Backend) => b.qubits < payload.num_qubits || backendCondition(b).blocked || needsBooking(b);
   const compareBackends = runnable.filter((b) => compareIds.includes(b.id) && !isDisabled(b));
   const compareSelection = compareBackends.flatMap((b) => {
     const backend = getQuantumBackendId(b.id);
@@ -173,10 +186,8 @@ export default function RunPanel({
 
   const compare = mode === "compare";
   const inTab = runnable.filter((b) => backendTab(b) === tab);
-  const query = search.trim().toLowerCase();
-  const visible = query
-    ? inTab.filter((b) => [b.name, b.provider, b.providerLabel].some((s) => s?.toLowerCase().includes(query)))
-    : inTab;
+  const query = search.trim();
+  const visible = matching.filter((b) => backendTab(b) === tab);
   // How many chosen backends each tab holds, for its badge.
   const pickedIn = (t: BackendTab) =>
     compare
@@ -331,7 +342,19 @@ export default function RunPanel({
                       {price && <span data-backend-price>{` · ${price}`}</span>}
                     </span>
                   </span>
-                  <BackendAvailabilityBadge backend={b} plain />
+                  {needsBooking(b) ? (
+                    <span className="flex shrink-0 flex-col items-end gap-0.5 text-xs" data-reservation-required>
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-medium text-gray-500">
+                        <span className="h-2 w-2 rounded-full bg-gray-400" aria-hidden="true" />
+                        {RESERVATION_REQUIRED_LABEL}
+                      </span>
+                      <Link href={RESERVATION_PAGE_HREF} className="brand-link whitespace-nowrap" data-book-slot>
+                        Book a slot
+                      </Link>
+                    </span>
+                  ) : (
+                    <BackendAvailabilityBadge backend={b} plain />
+                  )}
                 </label>
               );
             })

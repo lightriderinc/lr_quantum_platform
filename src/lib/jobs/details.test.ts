@@ -3,8 +3,8 @@ import { circuitTemplate } from "@/lib/circuits/templates";
 import { formatCreditsCharged, jobCircuit, showCancel } from "./details";
 
 describe("job details", () => {
-  test("credits charged, 0 for free simulators", () => {
-    expect(formatCreditsCharged(0)).toBe("0 Light Rider credits");
+  test("credits charged, Free for free jobs", () => {
+    expect(formatCreditsCharged(0)).toBe("Free");
     expect(formatCreditsCharged(1)).toBe("1 Light Rider credit");
     expect(formatCreditsCharged(1250)).toBe("1,250 Light Rider credits");
     expect(formatCreditsCharged(undefined)).toBeNull();

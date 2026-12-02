@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { CIRCUIT_TEMPLATES } from "@/lib/circuits/templates";
 import { fromLrCircuit, toLrCircuit, toQasm2, toQasm3, type Circuit, type GateName, type PlacedGate } from "./circuit";
-import { applyQasmEdit, gateOnLine, isQasmFileName, parseQasm, qasmFor, QasmImportError } from "./qasm";
+import { applyQasmEdit, gateOnLine, isQasmFileName, parseQasm, qasmFor, QasmImportError, qasmStatusLine } from "./qasm";
 
 let n = 0;
 const id = () => `t${n++}`;
@@ -265,5 +265,19 @@ describe("OpenQASM panel: applying an edit", () => {
     if (edit.kind === "apply") expect(edit.circuit.gates.map((x) => x.name)).toEqual(["x", "cx", "measure", "measure"]);
     // A qubit added in the text is a change too.
     expect(applyQasmEdit(toQasm3({ ...BELL, numQubits: 3 }), BELL, 36, id).kind).toBe("apply");
+  });
+});
+
+describe("OpenQASM status line (one line, truncated, full text on hover)", () => {
+  test("in sync, editing, a note", () => {
+    expect(qasmStatusLine(1, null, false, null)).toBe("1 line · In sync");
+    expect(qasmStatusLine(5, null, true, null)).toBe("5 lines · Editing");
+    expect(qasmStatusLine(5, null, false, "Measurement bit set to 0.")).toBe("5 lines · Measurement bit set to 0.");
+  });
+
+  test("a line error keeps the whole message for the hover title", () => {
+    const long = "Unknown gate 'foo'. Use one of h, x, y, z, s, sdg, t, tdg, sx, rx, ry, rz, cx, cz, swap, measure, barrier.";
+    expect(qasmStatusLine(8, { line: 3, message: long }, false, null)).toBe(`8 lines · Line 3: ${long}`);
+    expect(qasmStatusLine(8, { line: null, message: "File too large" }, true, null)).toBe("8 lines · File too large");
   });
 });

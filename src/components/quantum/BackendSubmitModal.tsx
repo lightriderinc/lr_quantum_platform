@@ -6,6 +6,7 @@ import { TemplateSchematic } from "@/components/quantum/CircuitSchematic";
 import JobSubmitControls from "@/components/quantum/JobSubmitControls";
 import ShotsInput from "@/components/quantum/ShotsInput";
 import LRButton from "@/components/ui/LRButton";
+import { useActiveReservation } from "@/hooks/useActiveReservation";
 import { useJobSubmission } from "@/hooks/useJobSubmission";
 import { useRunnableBackends } from "@/hooks/useRunnableBackends";
 import { backendCondition } from "@/lib/backends/availability";
@@ -18,6 +19,8 @@ import {
   type CircuitTemplateId,
 } from "@/lib/circuits/templates";
 import { getQuantumBackendId, QUANTUM_BACKENDS, type QuantumBackendId } from "@/lib/quantum/backends";
+import { RESERVATION_PAGE_HREF, RESERVATION_REQUIRED_LABEL, requiresReservation } from "@/lib/quantum/reservations";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { MdArrowLeft, MdClose } from "react-icons/md";
 
@@ -81,7 +84,10 @@ export default function BackendSubmitModal({
   const { runnable } = useRunnableBackends();
   const live = runnable.find((b) => getQuantumBackendId(b.id) === backend);
   const condition = live ? backendCondition(live) : null;
-  const unavailable = condition?.blocked ?? false;
+  // The real Cepheus runs only inside the user's own reserved window.
+  const reservation = useActiveReservation(requiresReservation(backend));
+  const needsBooking = requiresReservation(backend) && !reservation.loading && !reservation.active;
+  const unavailable = (condition?.blocked ?? false) || needsBooking || (requiresReservation(backend) && reservation.loading);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -187,7 +193,14 @@ export default function BackendSubmitModal({
 
                   <ShotsInput value={shots} onChange={setShots} onBlur={submission.checkShots} error={submission.shotsError} />
 
-                  {unavailable && (
+                  {needsBooking ? (
+                    <p className="text-sm text-red-600" data-reservation-required>
+                      {QUANTUM_BACKENDS[backend].name}: {RESERVATION_REQUIRED_LABEL}.{" "}
+                      <Link href={RESERVATION_PAGE_HREF} className="brand-link">
+                        Book a slot
+                      </Link>
+                    </p>
+                  ) : condition?.blocked && (
                     <p className="text-sm text-red-600" data-backend-unavailable>
                       {QUANTUM_BACKENDS[backend].name}: {condition?.label}
                     </p>

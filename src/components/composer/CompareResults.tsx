@@ -11,7 +11,7 @@ import {
   type Distribution,
 } from "@/lib/composer/compare";
 import { formatDuration } from "@/lib/formatDuration";
-import { shortenBitstring } from "@/lib/jobs/outcomes";
+import { measuredCounts, shortenBitstring } from "@/lib/jobs/outcomes";
 import { fetchQuantumJobDetail, fetchQuantumJobResult } from "@/lib/quantum/client";
 import { TERMINAL_JOB_STATUSES as TERMINAL, type JobDetail } from "@/types/job";
 import { useQueries } from "@tanstack/react-query";
@@ -66,7 +66,7 @@ export default function CompareResults({ run, onClose }: { run: CompareRun; onCl
     })),
   });
 
-  const dists = results.map((r) => (r.data ? toDistribution(r.data) : null));
+  const dists = results.map((r, i) => (r.data ? toDistribution(measuredCounts(r.data, details[i].data?.circuit)) : null));
   const order = unionOutcomes([...(run.ideal ? [run.ideal] : []), ...dists.filter((d): d is Distribution => d !== null)]);
   const [showAll, setShowAll] = useState(false);
   const shown = showAll ? order : order.slice(0, COMPARE_SORTED_OUTCOMES);

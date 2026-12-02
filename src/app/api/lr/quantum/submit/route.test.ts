@@ -13,6 +13,8 @@ const state = vi.hoisted(() => ({
   calls: [] as string[],
   ledger: [] as { amountCents: number; reason: string }[],
   jobs: [] as Record<string, unknown>[],
+  // The caller's reservation windows (our Reservation rows).
+  reservations: [] as { customerId: string; startTime: Date; endTime: Date }[],
 }));
 
 vi.mock("@/lib/auth/resolveCustomer", () => ({
@@ -50,7 +52,14 @@ vi.mock("@/lib/billing/db", () => {
       return {};
     },
   };
+  const reservation = {
+    findFirst: async ({ where }: { where: { customerId: string; startTime: { lte: Date }; endTime: { gt: Date } } }) =>
+      state.reservations.find(
+        (r) => r.customerId === where.customerId && r.startTime <= where.startTime.lte && r.endTime > where.endTime.gt,
+      ) ?? null,
+  };
   const db = {
+    reservation,
     customer,
     creditLedgerEntry,
     quantumJobSubmission,
@@ -72,6 +81,8 @@ beforeEach(() => {
   state.calls = [];
   state.ledger = [];
   state.jobs = [];
+  // The Cepheus tests run inside a reservation unless they say otherwise.
+  state.reservations = [{ customerId: "cust_1", startTime: new Date(Date.now() - 60_000), endTime: new Date(Date.now() + 3_600_000) }];
   estimateUsd = 1;
   submitStatus = 200;
   submitDetail = "IonQ backend 'qpu.forte-1' is currently 'unavailable'";
@@ -462,5 +473,40 @@ describe("qpu-proxy errors: 'unreachable' only for a failed connection", () => {
     expect(r.status).toBe(502);
     expect(r.body.message).toContain("unreachable");
     expect(state.balance).toBe(10_000);
+  });
+});
+
+describe("Rigetti Cepheus-1-108Q runs only inside the caller's reservation", () => {
+  const minutes = (m: number) => new Date(Date.now() + m * 60_000);
+
+  test("inside the window: sent to Cepheus-1-108Q and charged as before", async () => {
+    const r = await submit({ backend: "rigetti-cepheus", circuit: CIRCUIT, shots: 1000 });
+    expect(r.status).toBe(200);
+    expect(state.calls).toEqual(["fetch /jobs", "device Cepheus-1-108Q", "decrement"]);
+  });
+
+  test.each([
+    ["no reservation", []],
+    ["one later today", [{ customerId: "cust_1", startTime: minutes(30), endTime: minutes(45) }]],
+    ["one that has ended", [{ customerId: "cust_1", startTime: minutes(-45), endTime: minutes(-1) }]],
+    ["someone else's", [{ customerId: "cust_2", startTime: minutes(-5), endTime: minutes(10) }]],
+  ])("%s: 403 reservation_required, nothing sent or charged", async (_, reservations) => {
+    state.reservations = reservations;
+    const r = await submit({ backend: "rigetti-cepheus", circuit: CIRCUIT, shots: 1000 });
+    expect(r.status).toBe(403);
+    expect(r.body).toEqual({
+      error: "reservation_required",
+      message: "Rigetti Cepheus-1-108Q runs only during your reserved time slot. Book a slot to run on it.",
+    });
+    expect(state.calls).toEqual([]);
+    expect(state.ledger).toEqual([]);
+    expect(state.balance).toBe(10_000);
+  });
+
+  test("the Rigetti mock needs no reservation", async () => {
+    state.reservations = [];
+    const r = await submit({ backend: "rigetti-cepheus-mock", circuit: CIRCUIT, shots: 1000 });
+    expect(r.status).toBe(200);
+    expect(state.calls).toEqual(["fetch /jobs", "device rigetti:mock"]);
   });
 });

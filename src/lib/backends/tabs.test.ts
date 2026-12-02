@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { mapIonqBackends } from "@/lib/ionq/client";
-import { backendTab, countByTab, isBackendTab } from "./tabs";
+import { backendTab, countByTab, isBackendTab, matchesBackendSearch } from "./tabs";
 
 describe("backend tabs", () => {
   test("split by type", () => {
@@ -24,5 +24,24 @@ describe("backend tabs", () => {
     expect(isBackendTab("qpus")).toBe(true);
     expect(isBackendTab("Simulators")).toBe(false);
     expect(isBackendTab(null)).toBe(false);
+  });
+});
+
+describe("tab counts follow the backend search", () => {
+  const all = mapIonqBackends(null);
+
+  test("name or provider, ignoring case and surrounding spaces; empty matches all", () => {
+    expect(matchesBackendSearch({ name: "IonQ Forte-1", provider: "IonQ" }, "forte")).toBe(true);
+    expect(matchesBackendSearch({ name: "IQM Garnet", provider: "IQM", providerLabel: "IQM Resonance" }, " resonance ")).toBe(true);
+    expect(matchesBackendSearch({ name: "IQM Garnet", provider: "IQM" }, "rigetti")).toBe(false);
+    expect(matchesBackendSearch({ name: "IQM Garnet", provider: "IQM" }, "  ")).toBe(true);
+  });
+
+  test("filtered counts: 'QPUs (2)' and 'Simulators (0)' for a QPU-only search", () => {
+    const matching = (q: string) => countByTab(all.filter((b) => matchesBackendSearch(b, q)));
+    expect(matching("")).toEqual({ qpus: 2, simulators: 2 });
+    expect(matching("forte")).toEqual({ qpus: 2, simulators: 1 });
+    expect(matching("enterprise")).toEqual({ qpus: 1, simulators: 0 });
+    expect(matching("nothing like this")).toEqual({ qpus: 0, simulators: 0 });
   });
 });

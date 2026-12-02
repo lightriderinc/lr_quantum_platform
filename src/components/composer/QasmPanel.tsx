@@ -4,7 +4,7 @@ import CopyButton from "@/components/ui/CopyButton";
 import DownloadButton from "@/components/ui/DownloadButton";
 import { gateDef, type Circuit } from "@/lib/composer/circuit";
 import { newGateId } from "@/lib/composer/editor";
-import { applyQasmEdit, gateOnLine, qasmFor, type QasmVersion } from "@/lib/composer/qasm";
+import { applyQasmEdit, gateOnLine, qasmFor, qasmStatusLine, type QasmVersion } from "@/lib/composer/qasm";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { GATE_COLORS } from "./gateStyles";
 import UploadQasmButton from "./UploadQasmButton";
@@ -92,29 +92,26 @@ export default function QasmPanel({
 
   const lines = text.replace(/\n$/, "").split("\n");
   const height = Math.min(Math.max(lines.length, MIN_LINES) * LINE_H + 2 * PAD, MAX_HEIGHT);
-  const status = problem
-    ? problem.line !== null
-      ? `Line ${problem.line}: ${problem.message}`
-      : problem.message
-    : dirty
-      ? "Editing"
-      : (note ?? "In sync");
+  // Shown truncated; the whole line is the hover title.
+  const statusLine = qasmStatusLine(lines.length, problem, dirty, note);
 
   return (
     <section className="flex min-w-0 flex-col default-radius border border-gray-50 bg-gray-50 p-4" aria-label="OpenQASM">
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
+      {/* The status truncates (full text on hover) so a long error never pushes the controls onto a new line. */}
+      <div className="mb-3 flex items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
           <h2 className="block text-md font-semibold text-gray-400">OpenQASM {version === "2.0" ? "2" : "3"}</h2>
           <p
             id="qasm-status"
-            className={`text-xs ${problem ? "text-red-600" : "text-gray-500"}`}
+            className={`truncate text-xs ${problem ? "text-red-600" : "text-gray-500"}`}
+            title={statusLine}
             aria-live="polite"
             data-qasm-status={problem ? "error" : dirty ? "editing" : "synced"}
           >
-            {lines.length} {lines.length === 1 ? "line" : "lines"} · {status}
+            {statusLine}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2" data-qasm-controls>
           <select
             className="default-radius cursor-pointer border border-gray-200 bg-white px-2 py-1 text-sm text-gray-700"
             value={version}

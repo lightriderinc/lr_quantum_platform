@@ -5,7 +5,7 @@ import DownloadButton from "@/components/ui/DownloadButton";
 import JobModeTag from "@/components/jobs/JobModeTag";
 import JobStatusBadge from "@/components/jobs/JobStatusBadge";
 import { formatDuration } from "@/lib/formatDuration";
-import { RESULT_TOP_OUTCOMES, shortenBitstring, visibleOutcomes } from "@/lib/jobs/outcomes";
+import { measuredCounts, RESULT_TOP_OUTCOMES, shortenBitstring, visibleOutcomes } from "@/lib/jobs/outcomes";
 import { formatCreditsCharged, jobCircuit, showCancel } from "@/lib/jobs/details";
 import { cancelQuantumJob, fetchQuantumJobDetail, fetchQuantumJobResult } from "@/lib/quantum/client";
 import { TERMINAL_JOB_STATUSES as TERMINAL, type Job, type JobDetail } from "@/types/job";
@@ -73,14 +73,17 @@ export default function JobResultView({ job, footer }: Props) {
       ? formatDuration(job.created_at, finishedAt)
       : null;
 
-  const { data: counts, isLoading: isCountsLoading } = useQuery({
+  const { data: rawCounts, isLoading: isCountsLoading } = useQuery({
     queryKey: ["lr-job-result", job.uuid],
     queryFn: () => fetchQuantumJobResult(job.uuid),
     enabled: currentStatus === "COMPLETED",
   });
 
+  // Bars show only the classical bits a measurement writes (as the composer
+  // preview does); Raw counts stay exactly as qpu-proxy returned them.
+  const counts = rawCounts ? measuredCounts(rawCounts, detail?.circuit) : rawCounts;
   const total = counts ? Object.values(counts).reduce((a, b) => a + b, 0) : 0;
-  const countsJson = counts ? JSON.stringify(counts, null, 2) : "";
+  const countsJson = rawCounts ? JSON.stringify(rawCounts, null, 2) : "";
   // Many-qubit jobs can return hundreds of outcomes: show the top ones first.
   const [showAllOutcomes, setShowAllOutcomes] = useState(false);
   const outcomes = counts ? visibleOutcomes(counts, showAllOutcomes) : { shown: [], total: 0 };

@@ -15,6 +15,7 @@ import {
   shotsLimitError,
   type QuantumBackendId,
 } from "@/lib/quantum/backends";
+import { RESERVATION_REQUIRED_MESSAGE, requiresReservation } from "@/lib/quantum/reservations";
 import { isTemplateName } from "@/lib/circuits/templates";
 import { STORED_TEMPLATE_KEY } from "@/lib/jobs/details";
 import type { Customer, Prisma } from "@prisma/client";
@@ -77,6 +78,13 @@ export async function POST(req: Request) {
   const invalid = shotsLimitError(backend, shots ?? 1) ?? qubitLimitError(backend, circuit?.num_qubits);
   if (invalid) {
     return NextResponse.json({ error: "invalid_job", message: invalid }, { status: 400 });
+  }
+
+  // The real Cepheus runs only inside the caller's own reserved window (our
+  // Reservation rows; qpu-proxy can't tell customers apart). Nothing is
+  // charged or sent without one.
+  if (requiresReservation(backend) && !(await hasActiveReservation(customer.id, submitStartedAt))) {
+    return NextResponse.json({ error: "reservation_required", message: RESERVATION_REQUIRED_MESSAGE }, { status: 403 });
   }
 
   if (isPricedPerJob(backend)) {
@@ -479,4 +487,17 @@ async function refundPerJobCharge(customerId: string, backend: QuantumBackendId,
     );
     return false;
   }
+}
+
+/**
+ * True when the customer has a reservation whose window holds `at` (start
+ * inclusive, end exclusive). Cepheus is the only reservable device, so any of
+ * their reservations counts, the same rule as the UI (activeReservation).
+ */
+async function hasActiveReservation(customerId: string, at: Date): Promise<boolean> {
+  const row = await db.reservation.findFirst({
+    where: { customerId, startTime: { lte: at }, endTime: { gt: at } },
+    select: { id: true },
+  });
+  return row !== null;
 }

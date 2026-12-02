@@ -1,4 +1,4 @@
-import { formatCredits } from "@/lib/billing/formatCredits";
+import { formatPrice } from "@/lib/billing/formatCredits";
 import { payloadToQasm3 } from "@/lib/composer/circuit";
 import { canCancelOn } from "@/lib/quantum/backends";
 import { CANCELLABLE_JOB_STATUSES, type JobDetail } from "@/types/job";
@@ -6,10 +6,10 @@ import { CANCELLABLE_JOB_STATUSES, type JobDetail } from "@/types/job";
 // What the job details (Jobs page popup, composer and submit popup results)
 // show beyond status and times. Pure, so it's tested without rendering.
 
-/** "0 Light Rider credits", "1 Light Rider credit", "1,250 Light Rider credits"; null when unknown (shown as a dash). */
+/** "Free" for a free job, else "1 Light Rider credit", "1,250 Light Rider credits"; null when unknown (shown as a dash). */
 export function formatCreditsCharged(credits: number | null | undefined): string | null {
   if (credits == null || !Number.isFinite(credits)) return null;
-  return formatCredits(credits);
+  return formatPrice(credits);
 }
 
 /** Cancel shows only while the job waits to run, on a backend that supports it (IonQ). */
