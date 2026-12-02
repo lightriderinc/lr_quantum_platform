@@ -114,7 +114,7 @@ if not estimate.ok:
     detail = estimate.json()
     raise RuntimeError(f"{detail.get('error')}: {detail.get('message', '')}")
 price_credits = estimate.json()["priceCredits"]
-print(f"Price for this job: {price_credits:,} credits")
+print(f"Price for this job: {price_credits:,} Light Rider credits")
 
 # 2. Submit with that price confirmed. This charges it and runs the job.
 response = session.post(
@@ -126,7 +126,7 @@ if not response.ok:
     raise RuntimeError(f"{detail.get('error')}: {detail.get('message', '')}")
 job = response.json()
 print("Job submitted:", job["job_uuid"])
-print("Charged:", job["priceCredits"], "credits")
+print("Charged:", job["priceCredits"], "Light Rider credits")
 `;
 }
 

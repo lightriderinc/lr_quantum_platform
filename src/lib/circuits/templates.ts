@@ -8,11 +8,22 @@
 
 import type { QuantumCircuitInstruction, QuantumCircuitPayload } from "@/lib/quantum/client";
 
-export type CircuitSection = "Basics" | "Randomness" | "Algorithms";
-export const CIRCUIT_SECTIONS: CircuitSection[] = ["Basics", "Randomness", "Algorithms"];
+export type CircuitSection = "Basics" | "Randomness" | "Algorithms" | "Advanced";
+export const CIRCUIT_SECTIONS: CircuitSection[] = ["Basics", "Randomness", "Algorithms", "Advanced"];
 
 /** "h" and "bell" keep the ids the popup's callers already pass as initialCircuit. */
-export type CircuitTemplateId = "h" | "bell" | "ghz" | "haar-1" | "haar-2" | "random-4" | "grover-2" | "bv-101";
+export type CircuitTemplateId =
+  | "h"
+  | "bell"
+  | "ghz"
+  | "haar-1"
+  | "haar-2"
+  | "random-4"
+  | "grover-2"
+  | "bv-101"
+  | "dj-balanced"
+  | "qft-3"
+  | "qaoa-triangle";
 
 /** One Haar random rotation: RZ(lambda), then RY(theta), then RZ(phi), in radians. */
 export interface HaarAngles {
@@ -108,6 +119,50 @@ function haarGates(angles: HaarAngles[]): QuantumCircuitInstruction[] {
 export function ghzPayload(numQubits: number): QuantumCircuitPayload {
   return payload("ghz", numQubits, [h(0), ...range(numQubits - 1).map((q) => cx(q, q + 1))]);
 }
+
+/** Uniform superposition on n qubits: H on every qubit. The composer's "Uniform superposition" uses the circuit's current qubit count. */
+export function uniformPayload(numQubits: number): QuantumCircuitPayload {
+  return payload("uniform-superposition", numQubits, range(numQubits).map(h));
+}
+
+/**
+ * Controlled phase CP(theta) from RZ and CNOT (equal up to a global phase):
+ * RZ(theta/2) on control, CX, RZ(-theta/2) on target, CX, RZ(theta/2) on target.
+ */
+function cphase(control: number, target: number, theta: number): QuantumCircuitInstruction[] {
+  return [rz(control, theta / 2), cx(control, target), rz(target, -theta / 2), cx(control, target), rz(target, theta / 2)];
+}
+
+/** SWAP as three CNOTs (SWAP isn't in the shared gate set). */
+const swapCx = (a: number, b: number) => [cx(a, b), cx(b, a), cx(a, b)];
+
+/** RX(theta) as H, RZ(theta), H (RX isn't in the shared gate set). */
+const rxFromRz = (q: number, theta: number) => [h(q), rz(q, theta), h(q)];
+
+/** Quantum Fourier transform on n qubits (qiskit's order: highest qubit first, then swaps to reverse). */
+export function qftGates(numQubits: number): QuantumCircuitInstruction[] {
+  const gates: QuantumCircuitInstruction[] = [];
+  for (let j = numQubits - 1; j >= 0; j--) {
+    gates.push(h(j));
+    for (let k = j - 1; k >= 0; k--) gates.push(...cphase(k, j, Math.PI / 2 ** (j - k)));
+  }
+  for (let i = 0; i < Math.floor(numQubits / 2); i++) gates.push(...swapCx(i, numQubits - 1 - i));
+  return gates;
+}
+
+/** The QFT template's input state, |101> (5). */
+export const QFT_INPUT = 5;
+
+// QAOA, one layer, MaxCut on a triangle (nodes 0, 1, 2). Cost: exp(-i gamma
+// Z_a Z_b) per edge as CX, RZ(2 gamma), CX; mixer: RX(2 beta) on each node.
+// These fixed angles put almost every shot on a maximum cut (2 of 3 edges).
+export const QAOA_TRIANGLE_EDGES: [number, number][] = [
+  [0, 1],
+  [1, 2],
+  [0, 2],
+];
+export const QAOA_GAMMA = (2 * Math.PI) / 5;
+export const QAOA_BETA = (3 * Math.PI) / 5;
 
 // Bernstein-Vazirani: the secret, read with the highest bit on the left, so
 // data qubit q holds character SECRET[SECRET.length - 1 - q].
@@ -213,6 +268,47 @@ export const CIRCUIT_TEMPLATES: CircuitTemplate[] = [
       };
     },
   },
+  {
+    id: "dj-balanced",
+    section: "Algorithms",
+    name: "Deutsch-Jozsa (balanced)",
+    description: "Tells balanced from constant in one query.",
+    numQubits: 4,
+    build: () => {
+      // Data q0-q2, ancilla q3 in |->. Balanced oracle: f(x) = x0 xor not(x1) xor x2,
+      // so the data never reads 000.
+      const data = range(3);
+      const ancilla = 3;
+      const oracle = [x(1), ...data.map((q) => cx(q, ancilla)), x(1)];
+      return {
+        payload: payload("deutsch-jozsa-balanced", 4, [x(ancilla), h(ancilla), ...data.map(h), ...oracle, ...data.map(h)], data),
+      };
+    },
+  },
+  {
+    id: "qft-3",
+    section: "Algorithms",
+    name: "Quantum Fourier transform (3 qubits)",
+    description: "The QFT of 101, phases built from RZ and CNOT.",
+    numQubits: 3,
+    build: () => ({
+      payload: payload("qft-3", 3, [x(0), x(2), ...qftGates(3)]),
+    }),
+  },
+  {
+    id: "qaoa-triangle",
+    section: "Advanced",
+    name: "QAOA layer (MaxCut triangle)",
+    description: "One QAOA layer on a 3-node triangle.",
+    numQubits: 3,
+    build: () => ({
+      payload: payload("qaoa-maxcut-triangle", 3, [
+        ...range(3).map(h),
+        ...QAOA_TRIANGLE_EDGES.flatMap(([a, b]) => [cx(a, b), rz(b, 2 * QAOA_GAMMA), cx(a, b)]),
+        ...range(3).flatMap((q) => rxFromRz(q, 2 * QAOA_BETA)),
+      ]),
+    }),
+  },
 ];
 
 const BY_ID = new Map(CIRCUIT_TEMPLATES.map((t) => [t.id, t]));
@@ -221,8 +317,9 @@ export function circuitTemplate(id: CircuitTemplateId): CircuitTemplate {
   return BY_ID.get(id)!;
 }
 
-/** The composer-only template: GHZ across the circuit's current qubit count. */
+/** The composer-only templates, across the circuit's current qubit count. */
 export const GHZ_ALL_TEMPLATE_NAME = "GHZ (all qubits)";
+export const UNIFORM_TEMPLATE_NAME = "Uniform superposition";
 
 /**
  * A template's display name, as the submit popup and the composer show it.
@@ -230,7 +327,7 @@ export const GHZ_ALL_TEMPLATE_NAME = "GHZ (all qubits)";
  * job details never show a made-up template name.
  */
 export function isTemplateName(name: unknown): name is string {
-  return typeof name === "string" && (name === GHZ_ALL_TEMPLATE_NAME || CIRCUIT_TEMPLATES.some((t) => t.name === name));
+  return typeof name === "string" && (name === GHZ_ALL_TEMPLATE_NAME || name === UNIFORM_TEMPLATE_NAME || CIRCUIT_TEMPLATES.some((t) => t.name === name));
 }
 
 export function isCircuitTemplateId(value: string | undefined): value is CircuitTemplateId {

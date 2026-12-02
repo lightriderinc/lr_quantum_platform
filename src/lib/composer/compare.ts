@@ -1,3 +1,4 @@
+import { formatCredits } from "@/lib/billing/formatCredits";
 import { isPricedPerJob, isPricedPerShot, perShotPriceCredits, type QuantumBackendId } from "@/lib/quantum/backends";
 
 // Compare mode in the composer: the same circuit on 2 to 4 backends at once,
@@ -58,7 +59,7 @@ export function comparePrice(
 /** The run button: "Get price" until every Forte price is known, then one confirm for the total when anything costs credits. */
 export function compareButtonLabel(price: ComparePrice): string {
   if (price.needsPrice) return "Get price";
-  return price.total > 0 ? `Confirm and run (${price.total.toLocaleString("en-US")} credits)` : "Run";
+  return price.total > 0 ? `Confirm and run (${formatCredits(price.total)})` : "Run";
 }
 
 // --- Submit ---------------------------------------------------------------

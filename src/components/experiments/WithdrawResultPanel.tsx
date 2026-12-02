@@ -1,6 +1,6 @@
 "use client";
 
-import { formatCreditsWithUsd } from "@/components/billing/CreditsSummary";
+import { formatCredits } from "@/lib/billing/formatCredits";
 import { entropyPricePerBitLabel } from "@/lib/entropy/pricing";
 import ChipletStreamCard from "./ChipletStreamCard";
 import { DetailRow } from "./DetailRow";
@@ -76,7 +76,7 @@ export default function WithdrawResultPanel({
               : `${result.chiplets.length} chiplet${result.chiplets.length > 1 ? "s" : ""} withdrawn x ${bitsEach.toLocaleString()} bits each = ${totalBits.toLocaleString()} bits`}
           </p>
           <p>Price: {entropyPricePerBitLabel()} / bit</p>
-          <p>Total: {formatCreditsWithUsd(result.cost_cents)}</p>
+          <p>Total: {formatCredits(result.cost_cents)}</p>
         </div>
       )}
 

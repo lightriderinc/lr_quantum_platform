@@ -201,6 +201,35 @@ export function payloadToQasm3(payload: {
   return lines.join("\n") + "\n";
 }
 
+/** OpenQASM 2.0 for the composer's circuit (qelib1.inc has every palette gate). */
+export function toQasm2(circuit: Circuit): string {
+  return payloadToQasm2(toLrCircuit(circuit));
+}
+
+/** OpenQASM 2.0 for an lr-circuit/v1 payload: qreg/creg and arrow measurements, otherwise as payloadToQasm3. */
+export function payloadToQasm2(payload: {
+  num_qubits: number;
+  num_clbits?: number;
+  instructions: { name: string; qubits: number[]; clbits?: number[]; params?: number[] }[];
+}): string {
+  const hasMeasure = payload.instructions.some((i) => i.name === "measure");
+  const q = (i: number) => `q[${i}]`;
+  const lines = ["OPENQASM 2.0;", 'include "qelib1.inc";', "", `qreg q[${payload.num_qubits}];`];
+  if (hasMeasure) lines.push(`creg c[${payload.num_clbits ?? payload.num_qubits}];`);
+  if (payload.instructions.length > 0) lines.push("");
+  for (const inst of payload.instructions) {
+    if (inst.name === "measure") {
+      lines.push(`measure ${q(inst.qubits[0])} -> c[${inst.clbits?.[0] ?? inst.qubits[0]}];`);
+    } else if (inst.name === "barrier") {
+      lines.push(`barrier ${inst.qubits.map(q).join(", ")};`);
+    } else {
+      const args = inst.params?.length ? `(${inst.params.map(formatAngle).join(", ")})` : "";
+      lines.push(`${inst.name}${args} ${inst.qubits.map(q).join(", ")};`);
+    }
+  }
+  return lines.join("\n") + "\n";
+}
+
 // --- Stats and checks ----------------------------------------------------
 
 export interface CircuitStats {

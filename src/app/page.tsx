@@ -56,7 +56,7 @@ export default async function Home() {
             <div className="flex flex-col order-2 xl:order-none xl:w-auto xl:flex-1 min-w-0">
               <div className="mb-8">
                 <h2 className="mb-4 text-xl font-semibold text-gray-600">
-                  Compute credits
+                  Light Rider credits
                 </h2>
                 <div>
                   <CreditsSummary historyLink />

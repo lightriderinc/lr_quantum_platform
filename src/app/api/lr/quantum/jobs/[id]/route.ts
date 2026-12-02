@@ -82,6 +82,7 @@ export async function GET(
     ...data,
     persistedCreatedAt: submission.createdAt,
     circuit: submission.circuit ?? null,
+    name: submission.name ?? null,
     // A cancelled job whose charge was returned cost nothing.
     creditsCharged: submission.refundedAt ? 0 : submission.costCents,
   });

@@ -1,3 +1,4 @@
+import { formatCredits } from "@/lib/billing/formatCredits";
 import { resolveCustomerFromRequest } from "@/lib/auth/resolveCustomer";
 import { QUANTUM_JOB_PREFIX, QUANTUM_JOB_REFUND_PREFIX } from "@/lib/billing/ledgerReasons";
 import { hasEnoughCredits, hasUnlockedCredits } from "@/lib/billing/planCheck";
@@ -59,8 +60,9 @@ export async function POST(req: Request) {
 
   const body = await req.json();
   const { backend, circuit, shots, confirmedPriceCredits, templateName } = body;
-  // What the job row keeps for its details: the circuit, and the template it came from (if any).
-  const jobCircuit = storedCircuit(circuit, templateName);
+  // What the job row keeps for its details: the circuit, the template it came
+  // from (if any), and the name the user gave the job (if any).
+  const stored: StoredJob = { circuit: storedCircuit(circuit, templateName), name: storedJobName(body.name) };
 
   if (!backend || !isValidBackend(backend)) {
     return NextResponse.json(
@@ -79,7 +81,7 @@ export async function POST(req: Request) {
 
   if (isPricedPerJob(backend)) {
     const deviceInstance = QUANTUM_BACKENDS[backend].deviceInstance;
-    return submitWithConfirmedPrice(customer, backend, circuit, jobCircuit, shots ?? 1, confirmedPriceCredits, submitStartedAt, {
+    return submitWithConfirmedPrice(customer, backend, circuit, stored, shots ?? 1, confirmedPriceCredits, submitStartedAt, {
       canSubmit: () => canUseIonqQpu(customer.id),
       quote: async () => (await quoteIonqJob(deviceInstance, circuit, shots ?? 1)).priceCredits,
     });
@@ -91,7 +93,7 @@ export async function POST(req: Request) {
   if (backend === IONQ_NOISY_SIM_BACKEND) {
     const priceCredits = noisySimPriceCredits(shots ?? 1);
     if (priceCredits > 0) {
-      return submitWithConfirmedPrice(customer, backend, circuit, jobCircuit, shots ?? 1, confirmedPriceCredits, submitStartedAt, {
+      return submitWithConfirmedPrice(customer, backend, circuit, stored, shots ?? 1, confirmedPriceCredits, submitStartedAt, {
         canSubmit: async () => true,
         quote: async () => priceCredits,
       });
@@ -115,7 +117,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         error: "insufficient_credits",
-        message: `This job costs ${costCents.toLocaleString("en-US")} credits, but your balance is ${customer.creditsBalanceCents.toLocaleString("en-US")} credits.`,
+        message: `This job costs ${formatCredits(costCents)}, but your balance is ${formatCredits(customer.creditsBalanceCents)}.`,
       },
       { status: 402 },
     );
@@ -183,7 +185,8 @@ export async function POST(req: Request) {
           status: typeof data.status === "string" ? data.status : "PENDING",
           costCents,
           createdAt: submitStartedAt,
-          circuit: jobCircuit,
+          circuit: stored.circuit,
+          name: stored.name,
         },
       }),
     );
@@ -254,7 +257,7 @@ async function submitWithConfirmedPrice(
   customer: Customer,
   backend: QuantumBackendId,
   circuit: unknown,
-  jobCircuit: Prisma.InputJsonValue | undefined,
+  stored: StoredJob,
   shots: number,
   confirmedPriceCredits: unknown,
   submitStartedAt: Date,
@@ -294,7 +297,7 @@ async function submitWithConfirmedPrice(
     return NextResponse.json(
       {
         error: "insufficient_credits",
-        message: `This job costs ${priceCredits} credits, but your balance is ${customer.creditsBalanceCents} credits.`,
+        message: `This job costs ${formatCredits(priceCredits)}, but your balance is ${formatCredits(customer.creditsBalanceCents)}.`,
       },
       { status: 402 },
     );
@@ -347,7 +350,8 @@ async function submitWithConfirmedPrice(
         status: typeof data.status === "string" ? data.status : "PENDING",
         costCents: priceCredits,
         createdAt: submitStartedAt,
-        circuit: jobCircuit,
+        circuit: stored.circuit,
+        name: stored.name,
       },
     });
   } else {
@@ -377,7 +381,7 @@ function priceConfirmationRefusal(priceCredits: number, confirmedPriceCredits: u
         error: "price_confirmation_required",
         priceCredits,
         balanceCredits,
-        message: `This job costs ${priceCredits} credits; resubmit with confirmedPriceCredits: ${priceCredits} to run it.`,
+        message: `This job costs ${formatCredits(priceCredits)}; resubmit with confirmedPriceCredits: ${priceCredits} to run it.`,
       },
       { status: 409 },
     );
@@ -387,7 +391,7 @@ function priceConfirmationRefusal(priceCredits: number, confirmedPriceCredits: u
       {
         error: "price_changed",
         priceCredits,
-        message: `The price for this job is now ${priceCredits} credits. Review the new price and confirm again.`,
+        message: `The price for this job is now ${formatCredits(priceCredits)}. Review the new price and confirm again.`,
       },
       { status: 409 },
     );
@@ -402,6 +406,22 @@ function priceConfirmationRefusal(priceCredits: number, confirmedPriceCredits: u
  * only a real template name (isTemplateName); any such key sent inside the
  * circuit itself is dropped. qpu-proxy gets the circuit as sent, without it.
  */
+/** What the job row keeps beyond the submit itself. */
+interface StoredJob {
+  circuit: Prisma.InputJsonValue | undefined;
+  name: string | null;
+}
+
+/** Longest job name kept; longer names are cut to this. */
+const JOB_NAME_MAX = 80;
+
+/** The job's optional name: trimmed, inner whitespace collapsed, at most JOB_NAME_MAX characters; empty or not a string is null. */
+function storedJobName(name: unknown): string | null {
+  if (typeof name !== "string") return null;
+  const clean = name.replace(/\s+/g, " ").trim();
+  return clean ? [...clean].slice(0, JOB_NAME_MAX).join("").trim() : null;
+}
+
 function storedCircuit(circuit: unknown, templateName: unknown): Prisma.InputJsonValue | undefined {
   if (!circuit || typeof circuit !== "object" || Array.isArray(circuit)) return undefined;
   const stored: Record<string, unknown> = { ...circuit };

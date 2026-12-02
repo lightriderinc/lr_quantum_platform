@@ -3,8 +3,8 @@
 import {
   type Credits,
   fetchJson,
-  formatCreditsWithUsd,
 } from "@/components/billing/CreditsSummary";
+import { formatCredits } from "@/lib/billing/formatCredits";
 import LRButton from "@/components/ui/LRButton";
 import PresetSelector from "@/components/ui/PresetSelector";
 import {
@@ -437,7 +437,7 @@ export default function QEntropyExperiment({
                   : `${selectedChiplets.length} chiplet${selectedChiplets.length > 1 ? "s" : ""} selected x ${bitCount.toLocaleString()} bits each = ${withdrawTotalBits.toLocaleString()} bits`}
               </p>
               <p>Price: {entropyPricePerBitLabel()} / bit</p>
-              <p>Total: {formatCreditsWithUsd(withdrawCostCents)}</p>
+              <p>Total: {formatCredits(withdrawCostCents)}</p>
             </div>
           )}
 
@@ -455,7 +455,7 @@ export default function QEntropyExperiment({
               <LRButton variant="primary" className="w-full">
                 {creditsLocked
                   ? "Make your first credit purchase"
-                  : "Purchase compute credits"}
+                  : "Buy Light Rider credits"}
               </LRButton>
             </Link>
           ) : (

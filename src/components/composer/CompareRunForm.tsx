@@ -3,7 +3,9 @@
 import CreditsSummary, { fetchJson, type Credits } from "@/components/billing/CreditsSummary";
 import type { CompareRun } from "@/components/composer/CompareResults";
 import ShotsInput from "@/components/quantum/ShotsInput";
+import { primeJobAlerts } from "@/hooks/useJobDoneAlerts";
 import LRButton from "@/components/ui/LRButton";
+import { formatCredits, formatPrice } from "@/lib/billing/formatCredits";
 import { COMPARE_MAX, COMPARE_MIN, compareButtonLabel, comparePrice, submitCompare, type Distribution } from "@/lib/composer/compare";
 import type { LrCircuitPayload } from "@/lib/composer/circuit";
 import { isPaidBackend, shotsLimitError, type QuantumBackendId } from "@/lib/quantum/backends";
@@ -24,6 +26,10 @@ export default function CompareRunForm({
   templateName,
   reasons,
   ideal,
+  shots,
+  onShotsChange,
+  jobName,
+  onJobNameChange,
   onRun,
 }: {
   /** The checked backends that can run (2 to 4 to submit). */
@@ -34,10 +40,15 @@ export default function CompareRunForm({
   reasons: string[];
   /** The ideal distribution of the circuit now, or null above the preview limit. */
   ideal: Distribution | null;
+  /** Shots for every backend; held by the run panel, whose rows price them. */
+  shots: number;
+  onShotsChange: (shots: number) => void;
+  /** Optional name, saved on every job of the run. */
+  jobName: string;
+  onJobNameChange: (name: string) => void;
   onRun: (run: CompareRun) => void;
 }) {
   const queryClient = useQueryClient();
-  const [shots, setShots] = useState(1000);
   const [checkedShots, setCheckedShots] = useState<number | null>(null);
   const backends = selection.map((s) => s.backend);
   const shotsProblem = backends.map((b) => shotsLimitError(b, shots)).find((e) => e !== null) ?? null;
@@ -67,6 +78,8 @@ export default function CompareRunForm({
   async function run() {
     setCheckedShots(shots);
     if (!enough || reasons.length > 0 || shotsProblem || busy) return;
+    // This click submits (a Forte price still to get means it only quotes).
+    if (!price.needsPrice) primeJobAlerts();
     setQuoteError(null);
     let byBackend = quotes;
     if (price.missingQuotes.length > 0) {
@@ -94,7 +107,7 @@ export default function CompareRunForm({
     const kinds = new Map(final.lines.map((l) => [l.backend, l]));
     try {
       const jobs = await submitCompare(selection, (b) =>
-        submitQuantumJob(b, payload, shots, kinds.get(b)?.kind === "quoted" ? (kinds.get(b)?.credits ?? undefined) : undefined, templateName),
+        submitQuantumJob(b, payload, shots, kinds.get(b)?.kind === "quoted" ? (kinds.get(b)?.credits ?? undefined) : undefined, templateName, jobName),
       );
       onRun({ id: submittedAt, jobs, ideal, shots, submittedAt });
       queryClient.invalidateQueries({ queryKey: ["lr-jobs-list"] });
@@ -115,7 +128,8 @@ export default function CompareRunForm({
         void run();
       }}
     >
-      <ShotsInput value={shots} onChange={setShots} onBlur={() => setCheckedShots(shots)} error={shotsError} />
+      <JobNameInput value={jobName} onChange={onJobNameChange} />
+      <ShotsInput value={shots} onChange={onShotsChange} onBlur={() => setCheckedShots(shots)} error={shotsError} />
 
       {reasons.length > 0 && (
         <div className="default-radius border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800" data-composer-blockers>
@@ -133,21 +147,21 @@ export default function CompareRunForm({
             <div key={l.backend} className="flex justify-between gap-3">
               <span className="truncate text-gray-600">{selection.find((s) => s.backend === l.backend)?.name}</span>
               <span className="shrink-0 text-gray-900">
-                {l.credits === null ? "—" : l.credits === 0 ? "Free" : `${l.credits.toLocaleString()} credits`}
+                {l.credits === null ? "—" : formatPrice(l.credits)}
               </span>
             </div>
           ))}
           <div className="mt-2 flex justify-between gap-3 border-t border-gray-100 pt-2 font-semibold">
             <span>Total</span>
-            <span>{price.total.toLocaleString()} credits</span>
+            <span>{formatCredits(price.total)}</span>
           </div>
           {balance !== null && (
             <div className="flex justify-between gap-3 text-gray-600">
               <span>Your balance</span>
-              <span>{balance.toLocaleString()} credits</span>
+              <span>{formatCredits(balance)}</span>
             </div>
           )}
-          {overBalance && <p className="mt-2 text-red-600">Not enough credits.</p>}
+          {overBalance && <p className="mt-2 text-red-600">Not enough Light Rider credits.</p>}
         </div>
       )}
 
@@ -167,5 +181,29 @@ export default function CompareRunForm({
         </p>
       )}
     </form>
+  );
+}
+
+/** Longest name the submit route keeps. */
+const JOB_NAME_MAX = 80;
+
+/** Optional job name, styled like ShotsInput. Shared by the single run and Compare forms. */
+export function JobNameInput({ value, onChange }: { value: string; onChange: (name: string) => void }) {
+  return (
+    <div>
+      <label htmlFor="job-name" className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-gray-700">
+        Job name
+      </label>
+      <input
+        id="job-name"
+        type="text"
+        autoComplete="off"
+        maxLength={JOB_NAME_MAX}
+        placeholder="Optional"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="default-radius w-full border border-gray-100 px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-gray-300"
+      />
+    </div>
   );
 }

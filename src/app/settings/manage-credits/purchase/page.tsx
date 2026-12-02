@@ -1,3 +1,4 @@
+import { formatCredits } from "@/lib/billing/formatCredits";
 import CreditsTopUp from "@/components/billing/CreditsTopUp";
 import InfoBox from "@/components/InfoBox";
 import BackButton from "@/components/ui/BackButton";
@@ -6,17 +7,17 @@ export const metadata = {
   title: "Purchase Credits | Light Rider Quantum",
 };
 
-// Current pricing metric: $0.002/shot ($2 per 1,000 shots) = 0.2 credits/shot.
+// Current pricing metric: $0.002/shot ($2 per 1,000 shots) = 0.2 Light Rider credits/shot.
 const IQM_RUNTIME_TIERS = [
-  { range: "5K shots", rate: "1K credits" },
-  { range: "5M shots", rate: "1M credits" },
-  { range: "5B shots", rate: "1B credits" },
+  { range: "5K shots", rate: formatCredits(1_000) },
+  { range: "5M shots", rate: formatCredits(1_000_000) },
+  { range: "5B shots", rate: formatCredits(1_000_000_000) },
 ];
 
 const RIGETTI_RUNTIME_TIERS = [
-  { range: "15 minutes", rate: "112.5K credits" },
-  { range: "30 minutes", rate: "225K credits" },
-  { range: "60 minutes", rate: "450K credits" },
+  { range: "15 minutes", rate: formatCredits(112_500) },
+  { range: "30 minutes", rate: formatCredits(225_000) },
+  { range: "60 minutes", rate: formatCredits(450_000) },
 ];
 /*
  * NOTE: Legacy runtime pricing chart data. Temporarily commented out because
@@ -81,14 +82,14 @@ export default function PurchaseCreditsPage() {
               <span className="font-semibold text-blue-700">IQM QPUs</span>
               <br />
               Runtime is priced at $0.002 per shot ($2 per 1,000 shots)
-              submitted to a QPU — 0.2 credits per shot.
+              submitted to a QPU — 0.2 Light Rider credits per shot.
               <br />
               <br />
               <span className="font-semibold text-blue-700">
                 IQM Simulators
               </span>
               <br />
-              Submitting jobs to simulators does not consume credits.
+              Submitting jobs to simulators does not consume Light Rider credits.
             </InfoBox>
           </div>
 
@@ -119,15 +120,15 @@ export default function PurchaseCreditsPage() {
             <InfoBox>
               <span className="font-semibold text-blue-700">Rigetti QPUs</span>
               <br />
-              Runtime is priced at $1,125 per 15-minute time slot — 112,500
-              credits per 15-minutes.
+              Runtime is priced at $1,125 per 15-minute time slot — {formatCredits(112_500)}
+              per 15 minutes.
               <br />
               <br />
               <span className="font-semibold text-blue-700">
                 Rigetti Simulators
               </span>
               <br />
-              Submitting jobs to simulators does not consume credits.
+              Submitting jobs to simulators does not consume Light Rider credits.
             </InfoBox>
           </div>
 

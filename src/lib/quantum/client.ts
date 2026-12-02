@@ -119,6 +119,8 @@ export async function submitQuantumJob(
   confirmedPriceCredits?: number,
   /** The template the circuit came from, unedited; stored with the job for its details. */
   templateName?: string | null,
+  /** Optional job name, shown on the Jobs page. The server trims it and keeps at most 80 characters. */
+  name?: string | null,
 ): Promise<QuantumJobHandle> {
   const res = await fetch("/api/lr/quantum/submit", {
     method: "POST",
@@ -129,6 +131,7 @@ export async function submitQuantumJob(
       shots,
       ...(confirmedPriceCredits === undefined ? {} : { confirmedPriceCredits }),
       ...(templateName ? { templateName } : {}),
+      ...(name?.trim() ? { name: name.trim() } : {}),
     }),
   });
   if (res.status === 409) {

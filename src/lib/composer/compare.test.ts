@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { formatCredits } from "@/lib/billing/formatCredits";
 import { IONQ_NOISY_SIM_BACKEND } from "@/lib/quantum/ionqPricing";
 import { perShotPriceCredits, type QuantumBackendId } from "@/lib/quantum/backends";
 import {
@@ -29,7 +30,10 @@ describe("compare: total price across mixed backends", () => {
     const after = comparePrice(backends, 1000, { "ionq-forte-1": 2580 });
     expect(after.needsPrice).toBe(false);
     expect(after.total).toBe(perShot + 2580);
-    expect(compareButtonLabel(after)).toBe(`Confirm and run (${(perShot + 2580).toLocaleString("en-US")} credits)`);
+    expect(compareButtonLabel(after)).toBe(`Confirm and run (${formatCredits(perShot + 2580)})`);
+    expect(compareButtonLabel(comparePrice(["iqm-garnet", "ionq-forte-1"], 1000, { "ionq-forte-1": 2580 }))).toBe(
+      "Confirm and run (2,780 Light Rider credits)",
+    );
   });
 
   test("shots apply to every backend", () => {
@@ -52,7 +56,7 @@ describe("compare: total price across mixed backends", () => {
     expect(p.missingQuotes).toEqual(["ionq-forte-1-simulator"]);
     expect(p.needsPrice).toBe(false);
     expect(compareButtonLabel(comparePrice(["ionq-simulator", "ionq-forte-1-simulator"], 1000, { "ionq-forte-1-simulator": 30 }))).toBe(
-      "Confirm and run (30 credits)",
+      "Confirm and run (30 Light Rider credits)",
     );
   });
 });

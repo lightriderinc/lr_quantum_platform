@@ -99,6 +99,7 @@ export default function JobResultView({ job, footer }: Props) {
           finished yet, etc.) show "—" rather than skipping the cell, so the
           grid stays stable instead of reflowing per job. */}
       <div className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm sm:grid-cols-3">
+        {detail?.name && <Field label="Name" value={<span className="break-words" data-job-name>{detail.name}</span>} />}
         <Field label="Status" value={<JobStatusBadge status={currentStatus} />} />
         <Field label="Backend" value={job.backend ?? "—"} />
         <Field label="Mode" value={<JobModeTag backend={job.backend} />} />

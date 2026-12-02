@@ -36,7 +36,7 @@ export const TOUR_STEPS: DriveStep[] = [
     element: 'aside [data-tour="sidebar-pricing"]',
     popover: {
       title: "Pricing",
-      description: "Compare plans and buy compute credits whenever you need them.",
+      description: "Compare plans and buy Light Rider credits whenever you need them.",
     },
   },
   {

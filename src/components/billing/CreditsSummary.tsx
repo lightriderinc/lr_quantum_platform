@@ -51,20 +51,9 @@ export function formatCreditsCompact(cents: number): string {
   return new Intl.NumberFormat(undefined, { notation: "compact" }).format(cents);
 }
 
-export function formatCredits(cents: number): string {
+/** A bare credit count, "1,750", for billing pages that print the unit themselves. Prices use lib/billing/formatCredits. */
+export function formatCreditNumber(cents: number): string {
   return cents.toLocaleString();
-}
-
-/**
- * "N credits ($X.XX)" — the full (non-compact) credit count alongside its
- * dollar equivalent, for a specific price a customer is about to pay.
- * formatCredits' compact notation (10K, 10M, …) is right for a running
- * balance, but hides the real order of magnitude on a one-off price — at
- * RESERVATION_MARKUP_MULTIPLIER=1.25, a 60-minute reservation is 450,000
- * credits ($4,500), and "450K credits" alone is too easy to misread.
- */
-export function formatCreditsWithUsd(cents: number): string {
-  return `${cents.toLocaleString()} credits ($${formatUsd(cents)})`;
 }
 
 export function ProgressBar({ fraction }: { fraction: number }) {
@@ -80,11 +69,11 @@ export function ProgressBar({ fraction }: { fraction: number }) {
 }
 
 /**
- * Credit ledger balance, displayed as "Light Rider credits" — this is a
- * display-label choice for the Pro-plan/billing context only (used on its
- * own on the Payment page and composed into UsageSummary on the Billing
- * page). The underlying CreditLedgerEntry/creditsBalanceCents fields, and
- * the Purchase Credits page's own "compute credits" copy, are unchanged.
+ * Credit ledger balance, displayed as "Light Rider credits remaining" with a
+ * "Buy Light Rider credits" button (used on its own on the Payment page, composed into
+ * UsageSummary on the Billing page, and in the run panel when credits block
+ * a run). The underlying CreditLedgerEntry/creditsBalanceCents fields are
+ * unchanged.
  */
 export default function CreditsSummary({
   historyLink = false,
@@ -116,14 +105,14 @@ export default function CreditsSummary({
       <div className="default-radius border border-gray-50 bg-gray-50 p-4">
         <p className="mb-1 flex items-center gap-1.5 font-medium text-gray-800 opacity-80">
           <MdLockOutline className="text-gray-400" />
-          Unlock {formatCredits(credits.data.remainingCents)} bonus Light Rider credits
+          Unlock {formatCreditNumber(credits.data.remainingCents)} bonus Light Rider credits
         </p>
         <p className="text-xs text-gray-500">
           Complete your first purchase to claim your credits.
         </p>
         <div className="flex mt-6">
           <a href="/settings/manage-credits/purchase">
-            <LRButton variant="primary">Purchase compute credits</LRButton>
+            <LRButton variant="primary">Buy Light Rider credits</LRButton>
           </a>
         </div>
       </div>
@@ -134,7 +123,7 @@ export default function CreditsSummary({
     <div className="default-radius border border-gray-50 bg-gray-50 p-4">
       <p className="mb-2 flex items-end gap-1.5 text-gray-800">
         <span className="text-4xl font-medium mr-1">
-          {formatCredits(credits.data.remainingCents)}
+          {formatCreditNumber(credits.data.remainingCents)}
         </span>{" "}
         <span className="pb-1">
           Light Rider credits remaining{" "}
@@ -144,7 +133,7 @@ export default function CreditsSummary({
 
       <div className="flex w-full justify-between items-end mt-8">
         <a href="/settings/manage-credits/purchase">
-          <LRButton variant="primary">Purchase compute credits</LRButton>
+          <LRButton variant="primary">Buy Light Rider credits</LRButton>
         </a>
         {historyLink && (
           <Link

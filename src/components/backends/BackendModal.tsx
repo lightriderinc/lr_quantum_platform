@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCredits } from "@/lib/billing/formatCredits";
 import BackendSubmitModal from "@/components/quantum/BackendSubmitModal";
 import {
   backendCondition,
@@ -174,10 +175,10 @@ export default function BackendModal({
           {pricing && (
             <div className="flex shrink-0 flex-col gap-1 text-sm">
               <span className="font-medium">
-                {pricing.creditsPerSecond.toFixed(2)} credits / second
+                {formatCredits(Number(pricing.creditsPerSecond.toFixed(2)))} / second
               </span>
               <span className="font-medium">
-                {pricing.creditsPerHour.toFixed(2)} credits / hour
+                {formatCredits(Number(pricing.creditsPerHour.toFixed(2)))} / hour
               </span>
             </div>
           )}

@@ -4,19 +4,24 @@ import { handleSignIn } from "@/app/actions/auth";
 import BackendAvailabilityBadge from "@/components/backends/BackendAvailabilityBadge";
 import CreditsSummary from "@/components/billing/CreditsSummary";
 import type { CompareRun } from "@/components/composer/CompareResults";
-import CompareRunForm from "@/components/composer/CompareRunForm";
+import CompareRunForm, { JobNameInput } from "@/components/composer/CompareRunForm";
 import JobResultView from "@/components/jobs/JobResultView";
 import JobSubmitControls from "@/components/quantum/JobSubmitControls";
 import ShotsInput from "@/components/quantum/ShotsInput";
 import LRButton from "@/components/ui/LRButton";
+import { primeJobAlerts } from "@/hooks/useJobDoneAlerts";
 import { useJobSubmission } from "@/hooks/useJobSubmission";
 import { useRunnableBackends } from "@/hooks/useRunnableBackends";
 import { backendCondition } from "@/lib/backends/availability";
 import { BACKEND_TABS, backendTab, countByTab, type BackendTab } from "@/lib/backends/tabs";
+import { backendPriceLabel, FORTE_MINIMUM_PROBE } from "@/lib/composer/backendPrice";
 import type { LrCircuitPayload } from "@/lib/composer/circuit";
 import { COMPARE_MAX, type Distribution } from "@/lib/composer/compare";
-import { getQuantumBackendId, type QuantumBackendId } from "@/lib/quantum/backends";
+import type { WatchedJob } from "@/lib/composer/jobAlerts";
+import { getQuantumBackendId, isPricedPerJob, type QuantumBackendId } from "@/lib/quantum/backends";
+import { fetchJobPrice } from "@/lib/quantum/client";
 import type { Backend } from "@/types/backend";
+import { useQueries } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { MdArrowLeft, MdCheckBox, MdCheckBoxOutlineBlank, MdClose } from "react-icons/md";
@@ -49,6 +54,7 @@ export default function RunPanel({
   onModeChange,
   ideal,
   onCompareRun,
+  onJobSubmitted,
 }: {
   payload: LrCircuitPayload;
   /** The template the circuit still matches unedited, stored with the job; null otherwise. */
@@ -65,18 +71,60 @@ export default function RunPanel({
   /** The circuit's ideal distribution (in-browser statevector), or null above the preview limit. */
   ideal: Distribution | null;
   onCompareRun: (run: CompareRun) => void;
+  /** A single-run job was accepted (for the job-done alert). */
+  onJobSubmitted?: (job: WatchedJob) => void;
 }) {
   const { runnable, loading } = useRunnableBackends();
   const counts = countByTab(runnable);
 
   const [tab, setTab] = useState<BackendTab>("qpus");
   const [shots, setShots] = useState(1000);
+  const [compareShots, setCompareShots] = useState(1000);
+  // One name for both modes; in Compare it goes on every job.
+  const [jobName, setJobName] = useState("");
+  // Filters the list by name or provider, within the open tab.
+  const [search, setSearch] = useState("");
 
   const selected = runnable.find((b) => b.id === selectedId) ?? null;
   // The hook needs some backend id; with nothing chosen it gets the free
   // ionq:mock as a placeholder, and the form below can't submit anyway.
   const quantumId = (selectedId && getQuantumBackendId(selectedId)) || "ionq-simulator";
-  const submission = useJobSubmission({ backend: quantumId, circuit: payload, shots, gate: "composer", templateName });
+  const submission = useJobSubmission({
+    backend: quantumId,
+    circuit: payload,
+    shots,
+    gate: "composer",
+    templateName,
+    jobName,
+    onSubmitted: (id) => selected && onJobSubmitted?.({ id, name: selected.name }),
+  });
+
+  // Each row's price. The Forte minimum is the same for any circuit and shot
+  // count, so it is looked up once per Forte backend and kept for the session.
+  const forteIds = [
+    ...new Set(
+      runnable.flatMap((b) => {
+        const id = getQuantumBackendId(b.id);
+        return id && isPricedPerJob(id) ? [id] : [];
+      }),
+    ),
+  ];
+  const forteMinimums = useQueries({
+    queries: forteIds.map((id) => ({
+      queryKey: ["forte-minimum", id],
+      queryFn: async () => (await fetchJobPrice(id, FORTE_MINIMUM_PROBE, 1)).minimumCredits ?? null,
+      enabled: isAuthenticated,
+      staleTime: Infinity,
+      gcTime: Infinity,
+      retry: 0,
+    })),
+  });
+  const priceOf = (b: Backend) => {
+    const id = getQuantumBackendId(b.id);
+    if (!id) return null;
+    const minimum = forteMinimums[forteIds.indexOf(id)]?.data ?? null;
+    return backendPriceLabel(id, mode === "compare" ? compareShots : shots, minimum);
+  };
   const reasons = selected ? blockers(selected) : [];
   const needsMeasure = payload.instructions.length > 0 && !payload.instructions.some((i) => i.name === "measure");
 
@@ -124,7 +172,11 @@ export default function RunPanel({
   }
 
   const compare = mode === "compare";
-  const visible = runnable.filter((b) => backendTab(b) === tab);
+  const inTab = runnable.filter((b) => backendTab(b) === tab);
+  const query = search.trim().toLowerCase();
+  const visible = query
+    ? inTab.filter((b) => [b.name, b.provider, b.providerLabel].some((s) => s?.toLowerCase().includes(query)))
+    : inTab;
   // How many chosen backends each tab holds, for its badge.
   const pickedIn = (t: BackendTab) =>
     compare
@@ -217,6 +269,17 @@ export default function RunPanel({
           })}
         </div>
 
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search backends"
+          aria-label="Search backends"
+          autoComplete="off"
+          className="mb-3 default-radius w-full border border-gray-100 px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-gray-300"
+          data-backend-search
+        />
+
         <div
           className="flex max-h-72 flex-col gap-1.5 overflow-y-auto"
           role={compare ? "group" : "radiogroup"}
@@ -227,7 +290,9 @@ export default function RunPanel({
               <span key={i} className="block h-12 shrink-0 animate-pulse default-radius bg-gray-100" />
             ))
           ) : visible.length === 0 ? (
-            <p className="py-4 text-center text-sm text-gray-500">No backends of this type are available right now.</p>
+            <p className="py-4 text-center text-sm text-gray-500">
+              {query && inTab.length > 0 ? "No backends match." : "No backends of this type are available right now."}
+            </p>
           ) : (
             visible.map((b) => {
               const tooSmall = b.qubits < payload.num_qubits;
@@ -235,6 +300,7 @@ export default function RunPanel({
               // Compare: a fifth can't be checked until one is unchecked.
               const full = compare && compareFull && !checked;
               const disabled = isDisabled(b) || full;
+              const price = priceOf(b);
               return (
                 <label
                   key={b.id}
@@ -262,6 +328,7 @@ export default function RunPanel({
                     <span className="block truncate font-medium text-gray-900">{b.name}</span>
                     <span className="block text-xs text-gray-500">
                       {b.qubits} qubits{tooSmall ? ", too few for this circuit" : ""}
+                      {price && <span data-backend-price>{` · ${price}`}</span>}
                     </span>
                   </span>
                   <BackendAvailabilityBadge backend={b} plain />
@@ -285,8 +352,12 @@ export default function RunPanel({
             selection={compareSelection}
             payload={payload}
             templateName={templateName}
+            jobName={jobName}
+            onJobNameChange={setJobName}
             reasons={compareReasons}
             ideal={ideal}
+            shots={compareShots}
+            onShotsChange={setCompareShots}
             onRun={onCompareRun}
           />
         ) : submission.stillCheckingCredits ? (
@@ -298,9 +369,14 @@ export default function RunPanel({
             className="space-y-4"
             onSubmit={(e) => {
               e.preventDefault();
-              if (selected && reasons.length === 0) submission.submit();
+              if (selected && reasons.length === 0) {
+                // This click submits (a Forte price still to get means it only quotes).
+                if (!(submission.pricedPerJob && !submission.quote)) primeJobAlerts();
+                submission.submit();
+              }
             }}
           >
+            <JobNameInput value={jobName} onChange={setJobName} />
             <ShotsInput value={shots} onChange={setShots} onBlur={submission.checkShots} error={submission.shotsError} />
 
             {reasons.length > 0 && (

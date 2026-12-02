@@ -21,6 +21,8 @@ export interface JobRow {
   status: JobStatus;
   createdAt: string;
   finishedAt: string | null;
+  /** The name given in the composer, if any. */
+  name?: string | null;
 }
 
 export async function fetchJobs(): Promise<JobRow[]> {
@@ -193,6 +195,11 @@ export default function JobsList({
                     className="cursor-pointer border-b border-gray-100 bg-white transition-colors last:border-0 hover:bg-gray-50"
                   >
                     <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-gray-500">
+                      {job.name && (
+                        <span className="block max-w-48 truncate font-sans text-sm text-gray-900" title={job.name} data-job-name>
+                          {job.name}
+                        </span>
+                      )}
                       <span title={job.jobId}>{shortId(job.jobId)}</span>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-gray-700">

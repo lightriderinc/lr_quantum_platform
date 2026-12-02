@@ -37,6 +37,8 @@ export interface JobDetail {
   circuit?: { name?: string; lr_template?: string; num_qubits: number; num_clbits?: number; instructions: { name: string; qubits: number[]; clbits?: number[]; params?: number[] }[] } | null;
   /** Credits charged for this job (our job row's costCents); 0 on free simulators. */
   creditsCharged?: number;
+  /** The name the user gave the job in the composer; null when none. */
+  name?: string | null;
 }
 
 export type MeasurementCounts = Record<string, number>;

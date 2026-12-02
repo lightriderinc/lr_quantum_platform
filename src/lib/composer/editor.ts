@@ -32,6 +32,12 @@ export type EditorAction =
   | { type: "place"; name: GateName; qubits: number[]; column: number; params?: number[] }
   | { type: "move"; id: string; qubits: number[]; column: number }
   | { type: "remove"; id: string }
+  /** Remove several gates (a box selection) as one undo step. */
+  | { type: "removeMany"; ids: string[] }
+  /** Shift several gates by `dq` qubits and `dc` steps (Alt+Arrows) as one undo step. Anything they land on is replaced. Refused if any would leave the grid. */
+  | { type: "moveMany"; ids: string[]; dq: number; dc: number }
+  /** Paste a group of gates (Ctrl+V, Ctrl+D on a selection), keeping their relative steps, at the first steps after `after` where all fit. `ids` are the new gates' ids, in order. */
+  | { type: "pasteMany"; gates: CopiedGroupGate[]; after: number; ids: string[] }
   | { type: "setParams"; id: string; params: number[] }
   /** Paste a copy of a gate (Ctrl+V, Ctrl+D, Duplicate) into the first free step after `after` on the same qubits, keeping its angle and control/target. `id` is the new gate's, so the caller can select it. */
   | { type: "paste"; gate: CopiedGate; after: number; id: string }
@@ -52,6 +58,19 @@ export function initialEditorState(circuit: Circuit = EMPTY_CIRCUIT): EditorStat
 
 /** What Ctrl+C keeps: the gate itself, not its place. */
 export type CopiedGate = Pick<PlacedGate, "name" | "qubits" | "params">;
+
+/** One gate of a copied group: the gate, and its step relative to the group's first step. */
+export type CopiedGroupGate = CopiedGate & { offset: number };
+
+/** A selection as a copyable group, in step order. */
+export function copyGroup(gates: PlacedGate[]): { gates: CopiedGroupGate[]; lastColumn: number } {
+  const sorted = [...gates].sort((a, b) => a.column - b.column || a.qubits[0] - b.qubits[0]);
+  const first = sorted[0]?.column ?? 0;
+  return {
+    gates: sorted.map((g) => ({ name: g.name, qubits: [...g.qubits], params: g.params ? [...g.params] : undefined, offset: g.column - first })),
+    lastColumn: sorted.reduce((max, g) => Math.max(max, g.column), 0),
+  };
+}
 
 /** The first step after `after` where `gate` fits on its qubits. */
 export function nextFreeColumn(circuit: Circuit, gate: Pick<PlacedGate, "name" | "qubits">, after: number): number {
@@ -117,6 +136,41 @@ export function applyEdit(circuit: Circuit, action: EditorAction): Circuit {
     case "remove": {
       if (!circuit.gates.some((g) => g.id === action.id)) return circuit;
       return { ...circuit, gates: circuit.gates.filter((g) => g.id !== action.id) };
+    }
+    case "removeMany": {
+      const ids = new Set(action.ids);
+      const gates = circuit.gates.filter((g) => !ids.has(g.id));
+      return gates.length === circuit.gates.length ? circuit : { ...circuit, gates };
+    }
+    case "moveMany": {
+      const ids = new Set(action.ids);
+      const moving = circuit.gates.filter((g) => ids.has(g.id));
+      if (moving.length === 0 || (action.dq === 0 && action.dc === 0)) return circuit;
+      const moved = moving.map((g) => ({
+        ...g,
+        qubits: g.name === "barrier" ? g.qubits : g.qubits.map((q) => q + action.dq),
+        column: g.column + action.dc,
+      }));
+      if (moved.some((g) => g.column < 0 || !validQubits(g.name, g.qubits, circuit.numQubits))) return circuit;
+      // A barrier only moves sideways: a move that is only up or down leaves it, and changes nothing if it was all.
+      if (moved.every((g, i) => g.column === moving[i].column && g.qubits.every((q, j) => q === moving[i].qubits[j]))) return circuit;
+      const staying = circuit.gates.filter(
+        (g) => !ids.has(g.id) && !moved.some((m) => m.column === g.column && isOccupied({ ...circuit, gates: [g] }, m.column, m)),
+      );
+      return { ...circuit, gates: [...staying, ...moved] };
+    }
+    case "pasteMany": {
+      if (action.gates.length === 0 || action.ids.length !== action.gates.length) return circuit;
+      const sized = action.gates.map((g) => ({ ...g, qubits: g.name === "barrier" ? allQubits(circuit.numQubits) : g.qubits }));
+      if (sized.some((g) => !validQubits(g.name, g.qubits, circuit.numQubits))) return circuit;
+      let base = Math.max(0, action.after + 1);
+      while (sized.some((g) => isOccupied(circuit, base + g.offset, g))) base += 1;
+      const placed: PlacedGate[] = sized.map((g, i) => {
+        const gate: PlacedGate = { id: action.ids[i], name: g.name, qubits: [...g.qubits], column: base + g.offset };
+        if (g.params?.length) gate.params = [...g.params];
+        return gate;
+      });
+      return { ...circuit, gates: [...circuit.gates, ...placed] };
     }
     case "setParams": {
       const gate = circuit.gates.find((g) => g.id === action.id);

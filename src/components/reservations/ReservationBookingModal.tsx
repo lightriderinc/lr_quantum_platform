@@ -1,6 +1,7 @@
 "use client";
 
-import CreditsSummary, { fetchJson, formatCreditsWithUsd, type Credits } from "@/components/billing/CreditsSummary";
+import CreditsSummary, { fetchJson, type Credits } from "@/components/billing/CreditsSummary";
+import { formatCredits } from "@/lib/billing/formatCredits";
 import LRButton from "@/components/ui/LRButton";
 import WarningBox from "@/components/WarningBox";
 import { bookReservation, getTimezoneCaption, type AvailableSlot } from "@/lib/quantum/reservations";
@@ -89,7 +90,7 @@ export default function ReservationBookingModal({
 
         <div className="mb-3 flex flex-col gap-1 text-sm">
           <p className="font-medium text-gray-800">{formatWindow(slot)}</p>
-          <p className="text-gray-600">{formatCreditsWithUsd(slot.creditsPrice)}</p>
+          <p className="text-gray-600">{formatCredits(slot.creditsPrice)}</p>
         </div>
 
         {/* Prominent, not fine print — this is the same window a misread

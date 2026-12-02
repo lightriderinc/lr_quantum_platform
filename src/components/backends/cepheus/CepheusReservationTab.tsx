@@ -80,7 +80,7 @@ export default function CepheusReservationTab({
                 onClick={() => setPickerOpen(true)}
               >
                 {priceLabel
-                  ? `Choose a ${duration} min slot for ${priceLabel} credits`
+                  ? `Choose a ${duration} min slot for ${priceLabel}`
                   : "Choose a slot"}
               </LRButton>
             </>

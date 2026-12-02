@@ -1,5 +1,5 @@
 import type { Circuit, GateName } from "@/lib/composer/circuit";
-import { outcomeProbabilities } from "@/lib/composer/statevector";
+import { outcomeProbabilities, simulate } from "@/lib/composer/statevector";
 import type { QuantumCircuitPayload } from "@/lib/quantum/client";
 import { describe, expect, test } from "vitest";
 import {
@@ -9,6 +9,9 @@ import {
   haarAngles,
   probabilityOfOne,
   isTemplateName,
+  QAOA_TRIANGLE_EDGES,
+  QFT_INPUT,
+  uniformPayload,
   templateFromQuery,
   templatesForQubits,
   type CircuitTemplateId,
@@ -131,6 +134,47 @@ describe("circuit templates", () => {
     expect(templateFromQuery("haar-1", "a,b,c")!.built.angles).toHaveLength(1);
   });
 
+  test("uniform superposition: every n-bit value equally likely, for any n", () => {
+    for (const n of [1, 3, 5]) {
+      const o = outcomeProbabilities(toComposer(uniformPayload(n))).outcomes;
+      expect(o).toHaveLength(2 ** n);
+      for (const { probability } of o) expect(probability).toBeCloseTo(1 / 2 ** n, 10);
+    }
+  });
+
+  test("Deutsch-Jozsa, balanced oracle: the data qubits never read 000", () => {
+    const o = outcomes("dj-balanced");
+    expect(o.get("000") ?? 0).toBeCloseTo(0, 10);
+    // This oracle is a parity, so all the weight lands on 111.
+    expect(o.get("111")).toBeCloseTo(1, 10);
+    expect(circuitTemplate("dj-balanced").build().payload.num_clbits).toBe(3);
+  });
+
+  test("QFT of 101: amplitudes e^(2 pi i x y / 8) / sqrt(8), up to a global phase", () => {
+    const p = circuitTemplate("qft-3").build().payload;
+    const gates = toComposer(p);
+    const sv = simulate({ ...gates, gates: gates.gates.filter((g) => g.name !== "measure") });
+    const N = 8;
+    // Global phase taken from |000>.
+    const g0 = Math.atan2(sv.im[0], sv.re[0]);
+    for (let y = 0; y < N; y++) {
+      expect(Math.hypot(sv.re[y], sv.im[y])).toBeCloseTo(1 / Math.sqrt(N), 10);
+      const want = (2 * Math.PI * QFT_INPUT * y) / N + g0;
+      expect(sv.re[y]).toBeCloseTo(Math.cos(want) / Math.sqrt(N), 10);
+      expect(sv.im[y]).toBeCloseTo(Math.sin(want) / Math.sqrt(N), 10);
+    }
+  });
+
+  test("QAOA triangle: almost every shot is a maximum cut", () => {
+    const o = outcomes("qaoa-triangle");
+    const cut = (bits: string) =>
+      QAOA_TRIANGLE_EDGES.filter(([a, b]) => bits[bits.length - 1 - a] !== bits[bits.length - 1 - b]).length;
+    let onMaxCut = 0;
+    for (const [bits, p] of o) if (cut(bits) === 2) onMaxCut += p;
+    expect(onMaxCut).toBeGreaterThan(0.99);
+    // Uniform guessing would give 6/8.
+  });
+
   test("circuits wider than the backend are hidden", () => {
     expect(templatesForQubits(2).map((t) => t.id)).toEqual(["h", "bell", "haar-1", "haar-2", "grover-2"]);
     expect(templatesForQubits(20)).toHaveLength(CIRCUIT_TEMPLATES.length);
@@ -141,6 +185,7 @@ describe("template names stored with jobs", () => {
   test("only names the popup and composer show", () => {
     for (const t of CIRCUIT_TEMPLATES) expect(isTemplateName(t.name)).toBe(true);
     expect(isTemplateName("GHZ (all qubits)")).toBe(true);
+    expect(isTemplateName("Uniform superposition")).toBe(true);
     for (const v of ["bell", "My circuit", "", null, 3]) expect(isTemplateName(v)).toBe(false);
   });
 });

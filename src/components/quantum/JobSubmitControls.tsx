@@ -2,6 +2,7 @@
 
 import WarningBox from "@/components/WarningBox";
 import type { JobSubmission } from "@/hooks/useJobSubmission";
+import { formatCredits } from "@/lib/billing/formatCredits";
 import Link from "next/link";
 
 // The price, error and warning block above a submit button, shared by
@@ -43,25 +44,25 @@ export default function JobSubmitControls({ submission }: { submission: JobSubmi
           {priceNotice && <p className="mb-2 text-amber-700">{priceNotice}</p>}
           <div className="flex justify-between gap-4">
             <span className="text-gray-600">Price for this job</span>
-            <span className="font-semibold text-gray-900">{quote.priceCredits.toLocaleString()} credits</span>
+            <span className="font-semibold text-gray-900">{formatCredits(quote.priceCredits)}</span>
           </div>
           {pricedPerJob && quote.minimumCredits != null && quote.minimumCredits > 0 && (
             <p className="mt-1 text-right text-xs text-gray-500" data-forte-minimum>
-              Minimum {quote.minimumCredits.toLocaleString()} credits per job
+              Minimum {formatCredits(quote.minimumCredits)} per job
             </p>
           )}
           {balanceCredits !== null && (
             <div className="mt-1 flex justify-between gap-4">
               <span className="text-gray-600">Your balance</span>
-              <span className="text-gray-900">{balanceCredits.toLocaleString()} credits</span>
+              <span className="text-gray-900">{formatCredits(balanceCredits)}</span>
             </div>
           )}
           {priceAboveBalance ? (
             <p className="mt-3 text-red-600" data-price-blocked>
-              You need {quote.priceCredits.toLocaleString()} credits for this job but have{" "}
+              You need {formatCredits(quote.priceCredits)} for this job but have{" "}
               {balanceCredits!.toLocaleString()}.{" "}
               <Link href="/settings/manage-credits/purchase" className="brand-link">
-                Buy credits
+                Buy Light Rider credits
               </Link>{" "}
               to submit it.
             </p>
@@ -78,13 +79,13 @@ export default function JobSubmitControls({ submission }: { submission: JobSubmi
         <div className="text-sm" data-balance>
           <div className="flex justify-between gap-4">
             <span className="text-gray-600">Your balance</span>
-            <span className="text-gray-900">{balanceCredits.toLocaleString()} credits</span>
+            <span className="text-gray-900">{formatCredits(balanceCredits)}</span>
           </div>
           {priceAboveBalance && (
             <p className="mt-2 text-red-600" data-price-blocked>
-              You need {perShotPrice.toLocaleString()} credits for this job but have {balanceCredits.toLocaleString()}.{" "}
+              You need {formatCredits(perShotPrice)} for this job but have {formatCredits(balanceCredits)}.{" "}
               <Link href="/settings/manage-credits/purchase" className="brand-link">
-                Buy credits
+                Buy Light Rider credits
               </Link>{" "}
               to submit it.
             </p>

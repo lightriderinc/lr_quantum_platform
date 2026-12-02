@@ -146,6 +146,33 @@ describe("template name stored with the job (job details: \"Circuit: {name}\")",
   });
 });
 
+describe("job name stored with the job (Jobs page)", () => {
+  test("kept trimmed, on the free and the per-job (Forte) paths", async () => {
+    await submit({ backend: "ionq-simulator", circuit: CIRCUIT, shots: 10, name: "  Bell   test run  " });
+    await submit({ backend: "ionq-forte-1", circuit: CIRCUIT, shots: 100, confirmedPriceCredits: 130, name: "Forte run" });
+    expect(state.jobs.map((j) => j.name)).toEqual(["Bell test run", "Forte run"]);
+  });
+
+  test("the per-shot path too", async () => {
+    await submit({ backend: "iqm-garnet", circuit: CIRCUIT, shots: 1000, name: "Garnet" });
+    expect(state.jobs.map((j) => j.name)).toEqual(["Garnet"]);
+  });
+
+  test("cut to 80 characters", async () => {
+    await submit({ backend: "ionq-simulator", circuit: CIRCUIT, shots: 10, name: "x".repeat(79) + " " + "y".repeat(50) });
+    expect(state.jobs[0].name).toBe("x".repeat(79));
+    await submit({ backend: "ionq-simulator", circuit: CIRCUIT, shots: 10, name: "z".repeat(200) });
+    expect(state.jobs[1].name).toBe("z".repeat(80));
+  });
+
+  test("missing, blank or not a string: no name", async () => {
+    await submit({ backend: "ionq-simulator", circuit: CIRCUIT, shots: 10 });
+    await submit({ backend: "ionq-simulator", circuit: CIRCUIT, shots: 10, name: "   " });
+    await submit({ backend: "ionq-simulator", circuit: CIRCUIT, shots: 10, name: 42 });
+    expect(state.jobs.map((j) => j.name)).toEqual([null, null, null]);
+  });
+});
+
 describe("IonQ noisy simulator (forte-1:mock)", () => {
   test("free by default: no price, no charge, sent as device forte-1:mock", async () => {
     const r = await submit({ backend: "ionq-forte-1-simulator", circuit: CIRCUIT, shots: 1000 });
@@ -216,7 +243,7 @@ describe("IonQ Forte: priced per job, charged before the job is sent", () => {
     const r = await submit({ backend: "ionq-forte-1", circuit: CIRCUIT, shots: 100, confirmedPriceCredits: 130 });
     expect(r.status).toBe(402);
     expect(r.body.error).toBe("insufficient_credits");
-    expect(r.body.message).toContain("130 credits");
+    expect(r.body.message).toBe("This job costs 130 Light Rider credits, but your balance is 100 Light Rider credits.");
     expect(state.balance).toBe(100);
     expect(state.calls).not.toContain("fetch /jobs");
   });

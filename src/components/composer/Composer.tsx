@@ -1,6 +1,7 @@
 "use client";
 
 import { handleSignIn } from "@/app/actions/auth";
+import { useJobDoneAlerts } from "@/hooks/useJobDoneAlerts";
 import { useRunnableBackends } from "@/hooks/useRunnableBackends";
 import { backendCondition } from "@/lib/backends/availability";
 import {
@@ -8,6 +9,8 @@ import {
   GHZ_ALL_TEMPLATE_NAME,
   ghzPayload,
   templatesForQubits,
+  UNIFORM_TEMPLATE_NAME,
+  uniformPayload,
 } from "@/lib/circuits/templates";
 import {
   browserStorage,
@@ -32,11 +35,26 @@ import {
   type PlacedGate,
 } from "@/lib/composer/circuit";
 import {
+  applyEdit,
+  copyGroup,
   editorReducer,
   initialEditorState,
   newGateId,
-  type CopiedGate,
+  type CopiedGroupGate,
 } from "@/lib/composer/editor";
+import {
+  arrowDirection,
+  boxFrom,
+  cellOfGate,
+  delta,
+  gateAt,
+  gatesInBox,
+  gridColumns,
+  hotkeyGate,
+  moveFocus,
+  type Box,
+  type Cell,
+} from "@/lib/composer/gridNav";
 import {
   outcomeProbabilities,
   qubitSummaries,
@@ -70,7 +88,9 @@ import GatePalette, { type DragPayload } from "./GatePalette";
 import ProbabilityPanel from "./ProbabilityPanel";
 import QasmPanel from "./QasmPanel";
 import RunPanel, { type RunMode } from "./RunPanel";
+import ShortcutsModal from "./ShortcutsModal";
 import StatePanel from "./StatePanel";
+import ToolbarMenu from "./ToolbarMenu";
 
 // A Bell pair to start from, so the preview and QASM show something useful
 // straight away. Fixed ids keep the server and client render identical.
@@ -100,10 +120,13 @@ function isTyping(target: EventTarget | null): boolean {
 
 export default function Composer({
   isAuthenticated,
+  userEmail = null,
   initialCircuit,
   initialTemplateName,
 }: {
   isAuthenticated: boolean;
+  /** The signed-in user's email, to prefill the feedback form. */
+  userEmail?: string | null;
   /** Circuit to start from instead of the Bell pair, e.g. a template opened from a submit popup. */
   initialCircuit?: Circuit;
   /** The template initialCircuit was built from, if any. */
@@ -123,7 +146,19 @@ export default function Composer({
   const [tool, setTool] = useState<GateName | null>(null);
   const [angleText, setAngleText] = useState("pi/2");
   const [pending, setPending] = useState<PendingGate | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Selected gates: one (the inspector edits it) or several (a box
+  // selection, or Shift+click), which Delete, copy, paste, duplicate and
+  // Alt+Arrows act on together, as one undo step.
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const selectedId = selectedIds.length === 1 ? selectedIds[0] : null;
+  const setSelectedId = (id: string | null) => setSelectedIds(id ? [id] : []);
+  // The keyboard's cell on the grid (arrow keys), the corner a Shift+arrow
+  // box grows from, and the box being drawn.
+  const [focusCell, setFocusCell] = useState<Cell | null>(null);
+  const boxAnchor = useRef<Cell | null>(null);
+  const [box, setBox] = useState<Box | null>(null);
+  // The Templates menu, also opened from the empty grid.
+  const [templatesOpen, setTemplatesOpen] = useState(false);
   // The template last loaded, and the exact circuit it produced: the
   // Templates button shows its name until the circuit changes (any edit or
   // clear makes a new circuit object).
@@ -159,6 +194,10 @@ export default function Composer({
   const [compareRun, setCompareRun] = useState<CompareRun | null>(null);
   // The "Configure & run" modal holding the run panel.
   const [runOpen, setRunOpen] = useState(false);
+  // The keyboard shortcuts list, opened with "?".
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  // Sound and notification when a submitted job finishes in a background tab.
+  const jobAlerts = useJobDoneAlerts();
   const { runnable } = useRunnableBackends();
   const chosenBackend =
     runMode === "single"
@@ -188,6 +227,13 @@ export default function Composer({
     };
   }, [circuit]);
   const lateMeasures = useMemo(() => gatesAfterMeasure(circuit), [circuit]);
+  // The bit each character of an outcome label stands for, left to right
+  // (measured bits, highest first), for the probabilities search; undefined
+  // with no measurements, when labels cover every qubit.
+  const labelBits = useMemo(() => {
+    const measured = [...new Set(circuit.gates.filter((g) => g.name === "measure").map((g) => g.qubits[0]))];
+    return measured.length > 0 ? measured.sort((a, b) => b - a) : undefined;
+  }, [circuit]);
   // The ideal distribution for Compare's reference card (outcome -> probability).
   const ideal = useMemo(
     () =>
@@ -233,6 +279,8 @@ export default function Composer({
 
   function handleCellClick(qubit: number, column: number) {
     setSelectedId(null);
+    setFocusCell({ qubit, column });
+    boxAnchor.current = null;
     if (pending && pending.column === column)
       placeAt(pending.name, qubit, column);
     else if (tool) placeAt(tool, qubit, column);
@@ -258,50 +306,123 @@ export default function Composer({
 
   function removeGate(id: string) {
     dispatch({ type: "remove", id });
-    if (selectedId === id) setSelectedId(null);
+    setSelectedIds((ids) => ids.filter((x) => x !== id));
   }
 
-  // Copy and paste: Ctrl+C keeps the selected gate (name, qubits, angle);
-  // Ctrl+V puts a copy in the next free step after the copied one, on the
-  // same qubits. Duplicate (Ctrl+D) does both at once. The copy is selected,
-  // so repeating continues along the line. One undo step each.
-  const clipboard = useRef<{ gate: CopiedGate; column: number } | null>(null);
+  // Copy and paste: Ctrl+C keeps the selected gates (names, qubits, angles,
+  // and their steps relative to each other); Ctrl+V puts a copy in the first
+  // free steps after the copied ones, on the same qubits. Duplicate (Ctrl+D)
+  // does both at once. The copy is selected, so repeating continues along
+  // the line. One undo step each, however many gates.
+  const clipboard = useRef<{ gates: CopiedGroupGate[]; lastColumn: number } | null>(null);
 
-  function paste(gate: CopiedGate, after: number) {
-    const id = newGateId();
-    dispatch({ type: "paste", gate, after, id });
-    setSelectedId(id);
+  function paste(group: { gates: CopiedGroupGate[]; lastColumn: number }) {
+    if (group.gates.length === 0) return;
+    const ids = group.gates.map(() => newGateId());
+    dispatch({ type: "pasteMany", gates: group.gates, after: group.lastColumn, ids });
+    setSelectedIds(ids);
     setPending(null);
   }
 
-  function duplicate(gate: PlacedGate) {
-    paste(gate, gate.column);
+  function duplicate(gates: PlacedGate[]) {
+    paste(copyGroup(gates));
   }
 
-  // Keyboard: undo/redo, copy/paste/duplicate, Delete to remove the selected
-  // gate, Escape to cancel. An effect event, so it always sees the current
-  // circuit and selection without re-adding the listener.
+  function removeSelected() {
+    if (selectedIds.length === 0) return;
+    dispatch({ type: "removeMany", ids: selectedIds });
+    setSelectedIds([]);
+  }
+
+  function selectBox(b: Box) {
+    setSelectedIds(gatesInBox(circuit, b));
+    setPending(null);
+  }
+
+  // Keyboard (all listed in ShortcutsModal, "?"): undo/redo, copy, paste and
+  // duplicate, Delete, Escape; gate hotkeys (H X Y Z S T M B arm a gate,
+  // Enter places it at the focused cell); arrows move that cell, Shift+arrows
+  // grow a box selection from it, Alt+arrows move the selected gates. None of
+  // it runs while typing in a field or with a dialog open. An effect event,
+  // so it always sees the current circuit and selection without re-adding
+  // the listener.
   const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
     // The run modal handles its own keys (Escape closes it); don't edit the
-    // circuit hidden behind it.
-    if (runOpen || isTyping(e.target)) return;
+    // circuit hidden behind it, or behind any other dialog.
+    if (runOpen || shortcutsOpen || isTyping(e.target)) return;
+    if (e.target instanceof Element && e.target.closest('[role="dialog"]')) return;
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
-    const selected = circuit.gates.find((g) => g.id === selectedId) ?? null;
-    if (mod && key === "c" && selected) {
+    const selected = circuit.gates.filter((g) => selectedIds.includes(g.id));
+    if (e.key === "?" && !mod && !e.altKey) {
       e.preventDefault();
-      clipboard.current = {
-        gate: {
-          name: selected.name,
-          qubits: selected.qubits,
-          params: selected.params,
-        },
-        column: selected.column,
-      };
+      setShortcutsOpen(true);
+      return;
+    }
+
+    const dir = arrowDirection(e.key);
+    if (dir && !mod) {
+      if (e.altKey) {
+        // Move the selection one qubit or step.
+        if (selected.length === 0) return;
+        e.preventDefault();
+        const { dq, dc } = delta(dir);
+        const action = { type: "moveMany" as const, ids: selectedIds, dq, dc };
+        // Off the grid: nothing moves, and the focus stays with the gates.
+        if (applyEdit(circuit, action) === circuit) return;
+        dispatch(action);
+        if (focusCell) setFocusCell(moveFocus(focusCell, dir, circuit.numQubits, gridColumns(circuit) + 1));
+        return;
+      }
+      // Arrows only drive the grid once it has been clicked (or a gate
+      // selected), so they still scroll the page otherwise.
+      const from =
+        focusCell ??
+        (selectedIds.length > 0 ? cellOfGate(circuit, selectedIds[selectedIds.length - 1]) : null);
+      if (!from) return;
+      e.preventDefault();
+      const next = moveFocus(from, dir, circuit.numQubits, gridColumns(circuit));
+      setFocusCell(next);
+      if (e.shiftKey) {
+        boxAnchor.current ??= from;
+        const b = boxFrom(boxAnchor.current, next);
+        setBox(b);
+        selectBox(b);
+      } else {
+        boxAnchor.current = null;
+        setBox(null);
+      }
+      return;
+    }
+
+    if (e.key === "Enter" && !mod && focusCell) {
+      e.preventDefault();
+      if (tool || pending) {
+        handleCellClick(focusCell.qubit, focusCell.column);
+        return;
+      }
+      const at = gateAt(circuit, focusCell);
+      if (at) setSelectedId(at);
+      return;
+    }
+
+    if (!mod && !e.altKey && !e.shiftKey) {
+      const armed = hotkeyGate(e.key);
+      if (armed) {
+        e.preventDefault();
+        setTool(armed);
+        setPending(null);
+        return;
+      }
+    }
+
+    if (mod && key === "c" && selected.length > 0) {
+      e.preventDefault();
+      clipboard.current = copyGroup(selected);
     } else if (mod && key === "v" && clipboard.current) {
       e.preventDefault();
-      paste(clipboard.current.gate, clipboard.current.column);
-    } else if (mod && key === "d" && selected) {
+      paste(clipboard.current);
+    } else if (mod && key === "d" && selected.length > 0) {
       e.preventDefault();
       duplicate(selected);
     } else if (mod && key === "z") {
@@ -310,20 +431,33 @@ export default function Composer({
     } else if (mod && key === "y") {
       e.preventDefault();
       dispatch({ type: "redo" });
-    } else if ((e.key === "Delete" || e.key === "Backspace") && selectedId) {
+    } else if ((e.key === "Delete" || e.key === "Backspace") && selected.length > 0) {
       e.preventDefault();
-      dispatch({ type: "remove", id: selectedId });
-      setSelectedId(null);
+      removeSelected();
     } else if (e.key === "Escape") {
       setPending(null);
-      setSelectedId(null);
+      setSelectedIds([]);
       setTool(null);
+      setBox(null);
+      boxAnchor.current = null;
     }
   });
   useEffect(() => {
     const listener = (e: KeyboardEvent) => onKeyDown(e);
     document.addEventListener("keydown", listener);
     return () => document.removeEventListener("keydown", listener);
+  }, []);
+  // A click outside the editor hands the arrow keys back to the page.
+  const editorRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const onPointerDown = (e: PointerEvent) => {
+      if (editorRef.current && !editorRef.current.contains(e.target as Node)) {
+        setFocusCell(null);
+        boxAnchor.current = null;
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
   }, []);
 
   const hint = pending
@@ -333,6 +467,7 @@ export default function Composer({
     : tool
       ? `Click a qubit line to place ${gateDef(tool).label}.`
       : "Pick a gate, then click a qubit line. Drag gates to place or move them.";
+  const multiHint = selectedIds.length > 1 ? `${selectedIds.length} gates selected` : null;
 
   return (
     // Each panel is its own bordered frame and adapts to its own width
@@ -341,6 +476,7 @@ export default function Composer({
     <div className="flex flex-col gap-6">
       <div className="flex min-w-0 flex-col gap-6">
         <section
+          ref={editorRef}
           className="@container min-w-0 default-radius border-2 border-gray-50 p-4"
           aria-label="Circuit editor"
         >
@@ -417,6 +553,8 @@ export default function Composer({
                 <MdPlaylistAddCheck /> Measure all
               </button>
               <TemplatesMenu
+                open={templatesOpen}
+                onOpenChange={setTemplatesOpen}
                 maxQubits={maxQubits}
                 numQubits={circuit.numQubits}
                 loadedName={loadedName}
@@ -433,7 +571,7 @@ export default function Composer({
                 className={iconButton}
                 onClick={() => {
                   dispatch({ type: "clear" });
-                  setSelectedId(null);
+                  setSelectedIds([]);
                   setPending(null);
                 }}
                 disabled={circuit.gates.length === 0}
@@ -444,6 +582,18 @@ export default function Composer({
               </button>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <ToolbarMenu
+                buttonClassName={iconButton}
+                isAuthenticated={isAuthenticated}
+                userEmail={userEmail}
+                canClear={circuit.gates.length > 0}
+                onShortcuts={() => setShortcutsOpen(true)}
+                onClear={() => {
+                  dispatch({ type: "clear" });
+                  setSelectedIds([]);
+                  setPending(null);
+                }}
+              />
               <DownloadButton
                 value={qasm}
                 filename="circuit.qasm"
@@ -503,15 +653,35 @@ export default function Composer({
                 circuit={circuit}
                 pending={pending}
                 placing={tool !== null || pending !== null}
-                selectedId={selectedId}
+                selectedIds={selectedIds}
+                focusCell={focusCell}
+                box={box}
                 onCellClick={handleCellClick}
                 onDropPayload={handleDrop}
-                onSelectGate={(id) => {
-                  setSelectedId(id);
+                onSelectGate={(id, additive) => {
+                  if (additive) {
+                    setSelectedIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+                  } else {
+                    setSelectedId(id);
+                  }
                   setPending(null);
+                  setFocusCell(cellOfGate(circuit, id));
+                  boxAnchor.current = null;
                 }}
                 onRemoveGate={removeGate}
+                onBoxChange={setBox}
+                onBoxSelect={selectBox}
                 qubitStates={simulation?.qubits ?? null}
+                emptyAction={
+                  <button
+                    type="button"
+                    className={toolButton}
+                    onClick={() => setTemplatesOpen(true)}
+                    data-start-template
+                  >
+                    Start with a template
+                  </button>
+                }
               />
               {selectedGate ? (
                 <GateInspector
@@ -521,12 +691,12 @@ export default function Composer({
                     dispatch({ type: "setParams", id: selectedGate.id, params })
                   }
                   onRemove={() => removeGate(selectedGate.id)}
-                  onDuplicate={() => duplicate(selectedGate)}
+                  onDuplicate={() => duplicate([selectedGate])}
                   onDone={() => setSelectedId(null)}
                 />
               ) : (
                 <p className="text-xs text-gray-500" aria-live="polite">
-                  {hint}
+                  {multiHint ?? hint}
                 </p>
               )}
             </div>
@@ -543,10 +713,20 @@ export default function Composer({
         <ProbabilityPanel
           preview={simulation?.preview ?? null}
           measuredMidCircuit={lateMeasures}
+          qubits={simulation?.qubits ?? null}
+          labelBits={labelBits}
         />
         {/* Side by side on wide screens, stacked otherwise. */}
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-          <QasmPanel qasm={qasm} />
+          <QasmPanel
+            circuit={circuit}
+            maxQubits={maxQubits}
+            onCircuitChange={(next) => {
+              dispatch({ type: "template", circuit: next });
+              setSelectedIds([]);
+              setPending(null);
+            }}
+          />
           <StatePanel state={simulation?.state ?? null} />
         </div>
       </div>
@@ -573,7 +753,9 @@ export default function Composer({
               mode={runMode}
               onModeChange={setRunMode}
               ideal={ideal}
+              onJobSubmitted={jobAlerts.watch}
               onCompareRun={(run) => {
+                for (const job of run.jobs) if (job.jobId) jobAlerts.watch({ id: job.jobId, name: job.name });
                 setCompareRun(run);
                 // Results show on the page, beneath the editor.
                 setRunOpen(false);
@@ -582,19 +764,26 @@ export default function Composer({
           </div>
         </ModalShell>
       )}
+      {shortcutsOpen && <ShortcutsModal onClose={() => setShortcutsOpen(false)} />}
     </div>
   );
 }
 
-// Templates: the shared list (lib/circuits/templates.ts), plus a
-// composer-only "GHZ (all qubits)" across the circuit's current qubit count.
+// Templates: the shared list (lib/circuits/templates.ts), plus the
+// composer-only "Uniform superposition" and "GHZ (all qubits)" across the
+// circuit's current qubit count. Opened from the toolbar, or from the empty
+// grid's "Start with a template".
 // Each replaces the circuit as one undo step.
 function TemplatesMenu({
+  open,
+  onOpenChange: setOpen,
   maxQubits,
   numQubits,
   loadedName,
   onLoad,
 }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   maxQubits: number;
   numQubits: number;
   /** Name of the template the circuit still matches, shown on the button. */
@@ -602,7 +791,6 @@ function TemplatesMenu({
   onLoad: (payload: QuantumCircuitPayload, name: string) => void;
 }) {
   const templates = templatesForQubits(maxQubits);
-  const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const item = (
     key: string,
@@ -639,7 +827,7 @@ function TemplatesMenu({
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [open]);
+  }, [open, setOpen]);
 
   return (
     <div ref={ref} className="relative shrink-0">
@@ -649,7 +837,7 @@ function TemplatesMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         title={loadedName ? `Templates: ${loadedName}` : undefined}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen(!open)}
       >
         <span className="truncate">
           {loadedName ? `Templates: ${loadedName}` : "Templates"}
@@ -679,6 +867,17 @@ function TemplatesMenu({
                     t.description,
                     () => t.build().payload,
                   );
+                  if (t.id === "h") {
+                    return [
+                      entry,
+                      item(
+                        "uniform-all",
+                        UNIFORM_TEMPLATE_NAME,
+                        `All ${numQubits} ${numQubits === 1 ? "qubit" : "qubits"} in an equal mix.`,
+                        () => uniformPayload(numQubits),
+                      ),
+                    ];
+                  }
                   if (t.id !== "ghz") return [entry];
                   return [
                     entry,

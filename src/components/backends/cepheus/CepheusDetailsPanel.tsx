@@ -1,3 +1,4 @@
+import { formatCredits } from "@/lib/billing/formatCredits";
 import BackendAvailabilityBadge from "@/components/backends/BackendAvailabilityBadge";
 import { backendCondition, formatQueue } from "@/lib/backends/availability";
 import type { Backend } from "@/types/backend";
@@ -63,10 +64,10 @@ export default function CepheusDetailsPanel({ backend }: { backend: Backend }) {
         {pricing && (
           <div className="flex shrink-0 flex-col gap-1 text-sm">
             <span className="font-medium">
-              {pricing.creditsPerSecond.toFixed(2)} credits / second
+              {formatCredits(Number(pricing.creditsPerSecond.toFixed(2)))} / second
             </span>
             <span className="font-medium">
-              {pricing.creditsPerHour.toFixed(2)} credits / hour
+              {formatCredits(Number(pricing.creditsPerHour.toFixed(2)))} / hour
             </span>
           </div>
         )}

@@ -1,9 +1,9 @@
 "use client";
 
+import { formatCredits } from "@/lib/billing/formatCredits";
 import { CreditsCheckoutButton } from "@/components/billing/CheckoutButtons";
 import {
   fetchJson,
-  formatCredits,
   type Credits,
 } from "@/components/billing/CreditsSummary";
 import { useQuery } from "@tanstack/react-query";
@@ -53,7 +53,7 @@ export default function CreditsTopUp() {
   return (
     <div className="flex-1 default-radius border border-gray-50 bg-gray-50 p-5">
       <div className="flex flex-row justify-between items-end">
-        <h2 className="text-lg font-semibold text-gray-800">Buy compute credits</h2>
+        <h2 className="text-lg font-semibold text-gray-800">Buy Light Rider credits</h2>
         <div className="inline-flex">
           <span className="text-sm">
             Current balance:
@@ -63,7 +63,7 @@ export default function CreditsTopUp() {
           ) : (
             <span className="ml-1 text-sm font-medium">
               {balance.data
-                ? `${formatCredits(balance.data.remainingCents)} credits`
+                ? formatCredits(balance.data.remainingCents)
                 : "—"}
             </span>
           )}
@@ -90,7 +90,7 @@ export default function CreditsTopUp() {
               <div className="flex flex-col items-start">
                 <span className="text-lg">{preset.toLocaleString()}</span>
 
-                <span className="text-xs opacity-75 mb-4">Credits</span>
+                <span className="text-xs opacity-75 mb-4">Light Rider credits</span>
                 <span className="text-sm">
                   ${(preset * CREDIT_PRICE_USD).toFixed(2)}
                 </span>
@@ -132,13 +132,13 @@ export default function CreditsTopUp() {
         <span className="text-sm font-medium mb-4 text-gray-300">Summary</span>
         <div className="flex flex-col gap-1 pb-4">
           <div className="flex items-center justify-between">
-            <span className="text-sm text-gray-600">Credits</span>
+            <span className="text-sm text-gray-600">Amount</span>
             <span className="text-sm font-medium text-gray-500">
-              {credits.toLocaleString()}
+              {formatCredits(credits)}
             </span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-sm text-gray-600">Price per credit</span>
+            <span className="text-sm text-gray-600">Price per Light Rider credit</span>
             <span className="text-sm font-medium text-gray-500">
               ${CREDIT_PRICE_USD}
             </span>

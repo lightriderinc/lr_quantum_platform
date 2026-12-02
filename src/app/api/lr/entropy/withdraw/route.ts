@@ -1,3 +1,4 @@
+import { formatCredits } from "@/lib/billing/formatCredits";
 import { resolveCustomerFromRequest } from "@/lib/auth/resolveCustomer";
 import { db } from "@/lib/billing/db";
 import { hasEnoughCredits, hasUnlockedCredits } from "@/lib/billing/planCheck";
@@ -49,7 +50,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         error: "insufficient_credits",
-        message: `This withdrawal costs ~${estimatedCostCents.toLocaleString()} credits (~$${(estimatedCostCents / 100).toFixed(2)}), but your account has ${customer.creditsBalanceCents.toLocaleString()} credits ($${(customer.creditsBalanceCents / 100).toFixed(2)}) remaining.`,
+        message: `This withdrawal costs about ${formatCredits(estimatedCostCents)}, but your balance is ${formatCredits(customer.creditsBalanceCents)}.`,
       },
       { status: 402 },
     );

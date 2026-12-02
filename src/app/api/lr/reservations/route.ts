@@ -1,3 +1,4 @@
+import { formatCredits } from "@/lib/billing/formatCredits";
 import { requireLogtoUser } from "@/lib/auth/session";
 import { resolveCustomerFromRequest } from "@/lib/auth/resolveCustomer";
 import { hasEnoughCredits, hasUnlockedCredits } from "@/lib/billing/planCheck";
@@ -64,7 +65,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           error: "insufficient_credits",
-          message: `This reservation costs ~${estimatedCredits.toLocaleString()} credits (~$${(estimatedCredits / 100).toLocaleString()}), but your account has ${customer.creditsBalanceCents.toLocaleString()} credits ($${(customer.creditsBalanceCents / 100).toLocaleString()}) remaining.`,
+          message: `This reservation costs about ${formatCredits(estimatedCredits)}, but your balance is ${formatCredits(customer.creditsBalanceCents)}.`,
         },
         { status: 402 },
       );

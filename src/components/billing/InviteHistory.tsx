@@ -1,6 +1,6 @@
 "use client";
 
-import { formatCredits } from "@/components/billing/CreditsSummary";
+import { formatCredits } from "@/lib/billing/formatCredits";
 import TablePagination from "@/components/ui/TablePagination";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";

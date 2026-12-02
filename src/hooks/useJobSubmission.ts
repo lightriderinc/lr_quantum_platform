@@ -1,6 +1,7 @@
 "use client";
 
 import { fetchJson, type Credits } from "@/components/billing/CreditsSummary";
+import { formatCredits } from "@/lib/billing/formatCredits";
 import { fetchJobs } from "@/components/jobs/JobsList";
 import {
   isPaidBackend,
@@ -34,7 +35,7 @@ import { useEffect, useRef, useState } from "react";
 //     then the submit carries the confirmed price; the server re-quotes and
 //     never charges more.
 //   - Per-shot paid backends (IQM, Rigetti) submit in one click, with the
-//     price on the button ("Submit Job (N credits)"): shots times the rate,
+//     price on the button ("Submit Job (N Light Rider credits)"): shots times the rate,
 //     the same function the server charges with.
 //   - A backend that's normally free but has a price right now (the IonQ
 //     noisy simulator with IONQ_NOISY_SIM_PRICE_PER_SHOT_USD) answers the
@@ -54,6 +55,7 @@ interface Vars {
   shots: number;
   confirmedPriceCredits?: number;
   templateName?: string | null;
+  jobName?: string;
 }
 
 export interface JobSubmissionOptions {
@@ -64,9 +66,13 @@ export interface JobSubmissionOptions {
   gate: string;
   /** The template the circuit came from, unedited (stored with the job, shown in its details); null otherwise. */
   templateName?: string | null;
+  /** Optional name for the job, saved with it and shown on the Jobs page. Not part of the price key: renaming never drops a quote. */
+  jobName?: string;
+  /** Called with the new job's id once a submit is accepted. */
+  onSubmitted?: (jobId: string) => void;
 }
 
-export function useJobSubmission({ backend, circuit, shots, gate, templateName }: JobSubmissionOptions) {
+export function useJobSubmission({ backend, circuit, shots, gate, templateName, jobName, onSubmitted }: JobSubmissionOptions) {
   const queryClient = useQueryClient();
   const key = JSON.stringify([backend, circuit, shots]);
   const needsCredits = isPaidBackend(backend);
@@ -102,7 +108,7 @@ export function useJobSubmission({ backend, circuit, shots, gate, templateName }
   const submitMutation = useMutation({
     mutationFn: async (vars: Vars) => {
       const submitTime = new Date().toISOString();
-      const job = await submitQuantumJob(vars.backend, vars.circuit, vars.shots, vars.confirmedPriceCredits, vars.templateName);
+      const job = await submitQuantumJob(vars.backend, vars.circuit, vars.shots, vars.confirmedPriceCredits, vars.templateName, vars.jobName);
       return { job, submitTime };
     },
     onError: (err, vars) => {
@@ -130,6 +136,7 @@ export function useJobSubmission({ backend, circuit, shots, gate, templateName }
     },
     onSuccess: ({ job, submitTime }, vars) => {
       queryClient.invalidateQueries({ queryKey: ["lr-jobs-list"] });
+      if (job.uuid) onSubmitted?.(job.uuid);
       setSubmittedJob({
         ...job,
         status: job.status ?? "PENDING",
@@ -205,7 +212,7 @@ export function useJobSubmission({ backend, circuit, shots, gate, templateName }
   function submit() {
     setCheckedShots(shots);
     if (invalidJob) return;
-    const vars: Vars = { key, backend, circuit, shots, templateName };
+    const vars: Vars = { key, backend, circuit, shots, templateName, jobName };
     if (pricedPerJob && !quote) {
       quoteMutation.mutate(vars);
       return;
@@ -259,9 +266,9 @@ export function useJobSubmission({ backend, circuit, shots, gate, templateName }
         : isSubmitting
           ? "Submitting…"
           : quote
-            ? `Confirm and submit (${quote.priceCredits.toLocaleString()} credits)`
+            ? `Confirm and submit (${formatCredits(quote.priceCredits)})`
             : perShotPrice !== null
-              ? `Submit Job (${perShotPrice.toLocaleString()} credits)`
+              ? `Submit Job (${formatCredits(perShotPrice)})`
               : "Submit Job",
     submittedJob,
     displayedJob,

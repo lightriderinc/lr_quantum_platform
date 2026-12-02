@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { CIRCUIT_TEMPLATES } from "@/lib/circuits/templates";
-import { fromLrCircuit, toLrCircuit, toQasm3 } from "./circuit";
-import { isQasmFileName, parseQasm, QasmImportError } from "./qasm";
+import { fromLrCircuit, toLrCircuit, toQasm2, toQasm3, type Circuit, type GateName, type PlacedGate } from "./circuit";
+import { applyQasmEdit, gateOnLine, isQasmFileName, parseQasm, qasmFor, QasmImportError } from "./qasm";
 
 let n = 0;
 const id = () => `t${n++}`;
@@ -131,5 +131,139 @@ measure q[0] -> c[1];
 
   test("rejects more qubits than the editor allows", () => {
     expect(() => parse("OPENQASM 3.0;\nqubit[5] q;\n", 4)).toThrow(/uses 5 qubits; the composer allows up to 4/);
+  });
+});
+
+const g = (name: GateName, qubits: number[], column: number, params?: number[]): PlacedGate => ({
+  id: id(),
+  name,
+  qubits,
+  column,
+  ...(params ? { params } : {}),
+});
+const BELL: Circuit = { numQubits: 2, gates: [g("h", [0], 0), g("cx", [0, 1], 1), g("measure", [0], 2), g("measure", [1], 2)] };
+const GHZ: Circuit = {
+  numQubits: 3,
+  gates: [g("h", [0], 0), g("cx", [0, 1], 1), g("cx", [1, 2], 2), g("barrier", [0, 1, 2], 3), ...[0, 1, 2].map((q) => g("measure", [q], 4))],
+};
+const ROTATIONS: Circuit = {
+  numQubits: 2,
+  gates: [
+    g("rx", [0], 0, [Math.PI / 2]),
+    g("ry", [1], 0, [-Math.PI / 4]),
+    g("rz", [0], 1, [0.5]),
+    g("rz", [1], 1, [(2 * Math.PI) / 3]),
+    g("sx", [0], 2),
+    g("sdg", [1], 2),
+    g("swap", [0, 1], 3),
+    g("cz", [1, 0], 4),
+  ],
+};
+
+describe("OpenQASM panel: round trips", () => {
+  test.each([
+    ["Bell", BELL],
+    ["GHZ", GHZ],
+    ["rotations", ROTATIONS],
+  ])("%s through 3.0 and 2.0 gives the same gates", (_, circuit) => {
+    for (const text of [toQasm3(circuit), toQasm2(circuit)]) {
+      const back = parse(text).circuit;
+      expect(back.numQubits).toBe(circuit.numQubits);
+      const a = toLrCircuit(back).instructions;
+      const b = toLrCircuit(circuit).instructions;
+      expect(a.map((i) => [i.name, i.qubits, i.clbits])).toEqual(b.map((i) => [i.name, i.qubits, i.clbits]));
+      a.forEach((ins, k) => (ins.params ?? []).forEach((p, j) => expect(p).toBeCloseTo(b[k].params![j], 9)));
+    }
+  });
+
+  test("2.0 output: qreg, creg and arrow measurements", () => {
+    const text = toQasm2(BELL);
+    expect(text).toContain("OPENQASM 2.0;");
+    expect(text).toContain('include "qelib1.inc";');
+    expect(text).toContain("qreg q[2];");
+    expect(text).toContain("creg c[2];");
+    expect(text).toContain("measure q[1] -> c[1];");
+    expect(qasmFor(BELL, "3.0")).toContain("c[1] = measure q[1];");
+    expect(qasmFor(BELL, "2.0")).toBe(text);
+  });
+});
+
+describe("OpenQASM panel: syntax", () => {
+  test("both measure forms, mixed in one file", () => {
+    const src = "OPENQASM 3.0;\nqubit[2] q;\nbit[2] c;\nmeasure q[0] -> c[0];\nc[1] = measure q[1];\n";
+    expect(instructions(src).map((i) => [i.name, i.qubits])).toEqual([
+      ["measure", [0]],
+      ["measure", [1]],
+    ]);
+  });
+
+  test.each([
+    ["pi", Math.PI],
+    ["pi/2", Math.PI / 2],
+    ["-pi/4", -Math.PI / 4],
+    ["0.5", 0.5],
+    ["2*pi/3", (2 * Math.PI) / 3],
+  ])("angle %s", (expr, value) => {
+    const [ins] = instructions(`OPENQASM 2.0;\nqreg q[1];\nrz(${expr}) q[0];\n`);
+    expect(ins.params![0]).toBeCloseTo(value, 12);
+  });
+
+  test("gates go in the earliest free column; a barrier spans every qubit", () => {
+    const src = "OPENQASM 3.0;\nqubit[3] q;\nh q[0];\nx q[2];\ncx q[0], q[1];\nh q[2];\nbarrier q;\nx q[1];\n";
+    const at = parse(src).circuit.gates.map((x) => [x.name, x.qubits, x.column]);
+    expect(at).toEqual([
+      ["h", [0], 0],
+      ["x", [2], 0],
+      ["cx", [0, 1], 1],
+      ["h", [2], 1],
+      ["barrier", [0, 1, 2], 2],
+      ["x", [1], 3],
+    ]);
+  });
+
+  test("colour marker: the gate each line applies", () => {
+    expect(gateOnLine("h q[0];")).toBe("h");
+    expect(gateOnLine("  rx(pi/2) q[1]; // turn")).toBe("rx");
+    expect(gateOnLine("CX q[0], q[1];")).toBe("cx");
+    expect(gateOnLine("c[0] = measure q[0];")).toBe("measure");
+    expect(gateOnLine("measure q[0] -> c[0];")).toBe("measure");
+    expect(gateOnLine("barrier q[0], q[1];")).toBe("barrier");
+    for (const other of ["OPENQASM 3.0;", 'include "stdgates.inc";', "qubit[2] q;", "creg c[2];", "", "// h q[0];", "u3(0,0,0) q[0];"]) {
+      expect(gateOnLine(other)).toBeNull();
+    }
+  });
+});
+
+describe("OpenQASM panel: applying an edit", () => {
+  test("an unsupported line: error on that line, nothing applied", () => {
+    const text = toQasm3(BELL).replace("cx q[0], q[1];", "ccx q[0], q[1], q[0];");
+    const line = text.split("\n").findIndex((l) => l.startsWith("ccx")) + 1;
+    const edit = applyQasmEdit(text, BELL, 36, id);
+    expect(edit).toEqual({ kind: "error", line, message: 'the composer has no "ccx" gate.' });
+    expect(new QasmImportError("x", 4).line).toBe(4);
+  });
+
+  test("errors carry their line: missing semicolon, bad angle, out of range", () => {
+    const base = "OPENQASM 3.0;\nqubit[2] q;\n";
+    expect(applyQasmEdit(base + "h q[0]\n", BELL, 36, id)).toMatchObject({ kind: "error", line: 3 });
+    expect(applyQasmEdit(base + "h q[0];\nrx(theta) q[1];\n", BELL, 36, id)).toMatchObject({ kind: "error", line: 4 });
+    expect(applyQasmEdit(base + "x q[5];\n", BELL, 36, id)).toMatchObject({ kind: "error", line: 3 });
+    expect(applyQasmEdit("", BELL, 36, id)).toMatchObject({ kind: "error", line: 1 });
+    expect(applyQasmEdit("OPENQASM 3.0;\nqubit[5] q;\n", BELL, 4, id)).toMatchObject({ kind: "error", line: null });
+  });
+
+  test("the same program, reformatted or in 2.0, changes nothing", () => {
+    expect(applyQasmEdit(toQasm3(BELL), BELL, 36, id)).toEqual({ kind: "same" });
+    expect(applyQasmEdit(toQasm2(BELL), BELL, 36, id)).toEqual({ kind: "same" });
+    const spaced = toQasm3(BELL).replace("h q[0];", "// first\nh   q[0] ;");
+    expect(applyQasmEdit(spaced, BELL, 36, id)).toEqual({ kind: "same" });
+  });
+
+  test("a different program is applied", () => {
+    const edit = applyQasmEdit(toQasm3(BELL).replace("h q[0];", "x q[0];"), BELL, 36, id);
+    expect(edit.kind).toBe("apply");
+    if (edit.kind === "apply") expect(edit.circuit.gates.map((x) => x.name)).toEqual(["x", "cx", "measure", "measure"]);
+    // A qubit added in the text is a change too.
+    expect(applyQasmEdit(toQasm3({ ...BELL, numQubits: 3 }), BELL, 36, id).kind).toBe("apply");
   });
 });

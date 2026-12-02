@@ -17,7 +17,7 @@ export default async function ComposerPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const { isAuthenticated } = await getSession();
+  const { isAuthenticated, claims } = await getSession();
   const { template, angles } = await searchParams;
   const fromLink = templateFromQuery(template, angles);
   let id = 0;
@@ -30,7 +30,7 @@ export default async function ComposerPage({
         Build a circuit, preview its outcomes, and run it on a simulator or a QPU.
       </p>
 
-      <Composer isAuthenticated={isAuthenticated} initialCircuit={initialCircuit} initialTemplateName={fromLink?.template.name} />
+      <Composer isAuthenticated={isAuthenticated} userEmail={typeof claims?.email === "string" ? claims.email : null} initialCircuit={initialCircuit} initialTemplateName={fromLink?.template.name} />
     </div>
   );
 }

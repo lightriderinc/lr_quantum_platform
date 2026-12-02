@@ -5,7 +5,17 @@
 // is rejected with a message naming the line, rather than silently dropped.
 // Pure functions only, so all of it is unit tested.
 
-import { gateDef, gateSpan, MIN_QUBITS, parseAngle, type Circuit, type GateName, type PlacedGate } from "./circuit";
+import {
+  gateDef,
+  gateSpan,
+  MIN_QUBITS,
+  parseAngle,
+  toQasm2,
+  toQasm3,
+  type Circuit,
+  type GateName,
+  type PlacedGate,
+} from "./circuit";
 
 /** Uploads larger than this are refused before reading: no circuit the grid can show comes close. */
 export const QASM_MAX_BYTES = 1024 * 1024;
@@ -15,7 +25,15 @@ export function isQasmFileName(name: string): boolean {
   return /\.qasm$/i.test(name.trim());
 }
 
-export class QasmImportError extends Error {}
+export class QasmImportError extends Error {
+  /** The 1-based line the problem is on, when there is one. */
+  readonly line: number | null;
+  constructor(message: string, line: number | null = null) {
+    super(message);
+    this.name = "QasmImportError";
+    this.line = line;
+  }
+}
 
 export interface QasmImport {
   circuit: Circuit;
@@ -60,7 +78,7 @@ function statements(src: string): { text: string; line: number }[] {
   for (const ch of src) {
     if (buf.trim() === "") start = line;
     if (ch === "\n") line++;
-    if (ch === "{") throw new QasmImportError(`Line ${start}: blocks (gate definitions, if, for) aren't supported.`);
+    if (ch === "{") throw new QasmImportError(`Line ${start}: blocks (gate definitions, if, for) aren't supported.`, start);
     if (ch === ";") {
       if (buf.trim()) out.push({ text: buf.trim().replace(/\s+/g, " "), line: start });
       buf = "";
@@ -68,7 +86,7 @@ function statements(src: string): { text: string; line: number }[] {
       buf += ch;
     }
   }
-  if (buf.trim()) throw new QasmImportError(`Line ${start}: missing ";" at the end of the statement.`);
+  if (buf.trim()) throw new QasmImportError(`Line ${start}: missing ";" at the end of the statement.`, start);
   return out;
 }
 
@@ -99,7 +117,7 @@ export function parseQasm(source: string, maxQubits: number, newId: () => string
   const notes: string[] = [];
   const stmts = statements(stripComments(source));
   if (stmts.length === 0 || !/^OPENQASM\s+[23](\.\d+)?$/i.test(stmts[0].text)) {
-    throw new QasmImportError('This isn\'t an OpenQASM file: it must start with "OPENQASM 2.0;" or "OPENQASM 3.0;".');
+    throw new QasmImportError('This isn\'t an OpenQASM file: it must start with "OPENQASM 2.0;" or "OPENQASM 3.0;".', stmts[0]?.line ?? 1);
   }
 
   const qregs = new Map<string, Register>();
@@ -110,7 +128,7 @@ export function parseQasm(source: string, maxQubits: number, newId: () => string
   let dropped = 0;
 
   const fail = (line: number, msg: string): never => {
-    throw new QasmImportError(`Line ${line}: ${msg}`);
+    throw new QasmImportError(`Line ${line}: ${msg}`, line);
   };
 
   /** "q" (whole register) or "q[2]" as flat indices. */
@@ -274,4 +292,53 @@ function layout(numQubits: number, ops: Op[], notes: string[], id: () => string)
   const last = Math.max(0, ...nextFree);
   for (const q of [...trailing].sort((a, b) => a - b)) gates.push({ id: id(), name: "measure", qubits: [q], column: last });
   return { numQubits, gates };
+}
+
+/**
+ * The palette gate a single line of QASM applies, for the editor's colour
+ * marker: a gate (aliases included), measure or barrier; null for anything
+ * else (header, declarations, comments, blank lines).
+ */
+export function gateOnLine(line: string): GateName | null {
+  const text = line.replace(/\/\/.*$/, "").trim();
+  if (/^(?:[A-Za-z_]\w*(?:\s*\[\s*\d+\s*\])?\s*=\s*)?measure\b/.test(text)) return "measure";
+  const m = /^([A-Za-z_]\w*)\s*(?:\(|\s|;)/.exec(text);
+  if (!m) return null;
+  if (m[1] === "barrier") return "barrier";
+  return ALIASES[m[1]] ?? (PALETTE.has(m[1]) ? (m[1] as GateName) : null);
+}
+
+// --- Two-way editing (the composer's OpenQASM panel) ------------------------
+
+export type QasmVersion = "3.0" | "2.0";
+
+/** The panel's text for a circuit, in the chosen version. */
+export function qasmFor(circuit: Circuit, version: QasmVersion): string {
+  return version === "2.0" ? toQasm2(circuit) : toQasm3(circuit);
+}
+
+export type QasmEdit =
+  /** Parses to what the circuit already is: leave the grid alone (no undo step, same layout). */
+  | { kind: "same" }
+  /** A different circuit: apply it. `notes` say what changed on the way in. */
+  | { kind: "apply"; circuit: Circuit; notes: string[] }
+  /** Can't be applied; the circuit stays as it is. `line` is 1-based, null when the problem isn't on one line. */
+  | { kind: "error"; line: number | null; message: string };
+
+/**
+ * What an edit to the QASM text means for the circuit. Compared by the
+ * program it describes (same gates in the same order), not the grid layout,
+ * so retyping or reformatting never moves gates on the grid.
+ */
+export function applyQasmEdit(text: string, current: Circuit, maxQubits: number, newId: () => string): QasmEdit {
+  try {
+    const { circuit, notes } = parseQasm(text, maxQubits, newId);
+    if (circuit.numQubits === current.numQubits && toQasm3(circuit) === toQasm3(current)) return { kind: "same" };
+    return { kind: "apply", circuit, notes };
+  } catch (e) {
+    if (e instanceof QasmImportError) {
+      return { kind: "error", line: e.line, message: e.message.replace(/^Line \d+: /, "") };
+    }
+    return { kind: "error", line: null, message: "This couldn't be read." };
+  }
 }

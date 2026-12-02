@@ -34,6 +34,7 @@ import {
   QASM_MAX_BYTES,
   QasmImportError,
 } from "@/lib/composer/qasm";
+import LRButton from "@/components/ui/LRButton";
 import { useRef } from "react";
 import { MdUploadFile } from "react-icons/md";
 
@@ -46,16 +47,21 @@ export interface UploadNotice {
 export default function UploadQasmButton({
   maxQubits,
   onLoad,
+  onText,
   onError,
   className,
+  label = "Upload circuit",
 }: {
   /** The editor's qubit limit; larger circuits are refused. */
   maxQubits: number;
   /** A circuit was read; `notes` say what changed on the way in (empty when nothing did). */
-  onLoad: (circuit: Circuit, notes: string[]) => void;
+  onLoad?: (circuit: Circuit, notes: string[]) => void;
+  /** Hands over the file's text unparsed instead (the OpenQASM panel applies it like an edit). */
+  onText?: (text: string) => void;
   onError: (message: string) => void;
-  /** Classes for the button, e.g. the composer toolbar's `toolButton`. */
+  /** Classes for a plain button, e.g. the composer toolbar's `toolButton`; without them it is an outlined LRButton. */
   className?: string;
+  label?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -70,8 +76,13 @@ export default function UploadQasmButton({
       return;
     }
     try {
-      const { circuit, notes } = parseQasm(await file.text(), maxQubits, newGateId);
-      onLoad(circuit, notes);
+      const text = await file.text();
+      if (onText) {
+        onText(text);
+        return;
+      }
+      const { circuit, notes } = parseQasm(text, maxQubits, newGateId);
+      onLoad?.(circuit, notes);
     } catch (e) {
       onError(e instanceof QasmImportError ? e.message : "The file couldn't be read.");
     }
@@ -79,14 +90,27 @@ export default function UploadQasmButton({
 
   return (
     <>
-      <button
-        type="button"
-        className={className}
-        onClick={() => inputRef.current?.click()}
-        title="Load an OpenQASM 2 or 3 file (.qasm); replaces the current circuit"
-      >
-        <MdUploadFile /> Upload circuit
-      </button>
+      {className !== undefined ? (
+        <button
+          type="button"
+          className={className}
+          onClick={() => inputRef.current?.click()}
+          title="Load an OpenQASM 2 or 3 file (.qasm); replaces the current circuit"
+        >
+          <MdUploadFile /> {label}
+        </button>
+      ) : (
+        <LRButton
+          type="button"
+          variant="secondary-outline"
+          icon={<MdUploadFile />}
+          iconPosition="left"
+          onClick={() => inputRef.current?.click()}
+          title="Load an OpenQASM 2 or 3 file (.qasm); replaces the current circuit"
+        >
+          {label}
+        </LRButton>
+      )}
       <input
         ref={inputRef}
         type="file"

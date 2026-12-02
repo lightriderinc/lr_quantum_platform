@@ -47,6 +47,7 @@ export async function GET(req: Request) {
       status: true,
       createdAt: true,
       finishedAt: true,
+      name: true,
     },
   });
 
