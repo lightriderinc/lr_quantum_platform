@@ -1,6 +1,6 @@
 "use client";
 
-import { formatCredits, formatCreditsWithUsd } from "@/components/billing/CreditsSummary";
+import { formatCredits } from "@/lib/billing/formatCredits";
 import { fetchAvailableSlots, type ReservationDuration } from "@/lib/quantum/reservations";
 import { useQuery } from "@tanstack/react-query";
 
@@ -24,7 +24,7 @@ export function useSlotPricePreview(duration: ReservationDuration) {
   });
 
   const durationLabel = DURATIONS.find((d) => d.value === duration)?.label;
-  const priceLabel = slots && slots.length > 0 ? formatCreditsWithUsd(slots[0].creditsPrice) : null;
+  const priceLabel = slots && slots.length > 0 ? formatCredits(slots[0].creditsPrice) : null;
 
   return { durationLabel, priceLabel };
 }

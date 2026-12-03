@@ -1,20 +1,19 @@
 "use client";
 
 import JobDetailModal from "@/components/jobs/JobDetailModal";
-import { COLAB_NOTEBOOKS_BASE_URL } from "@/lib/colab";
 import JobModeTag from "@/components/jobs/JobModeTag";
 import JobRowSkeleton from "@/components/jobs/JobRowSkeleton";
 import JobStatusBadge from "@/components/jobs/JobStatusBadge";
+import { COLAB_NOTEBOOKS_BASE_URL } from "@/lib/colab";
 import { formatDuration } from "@/lib/formatDuration";
 import { fetchQuantumJobDetail } from "@/lib/quantum/client";
-import type { JobStatus } from "@/types/job";
+import { TERMINAL_JOB_STATUSES as TERMINAL, type JobStatus } from "@/types/job";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { MdOpenInNew } from "react-icons/md";
+import { MdArrowForward, MdOpenInNew, MdSchema } from "react-icons/md";
 import { SiGooglecolab } from "react-icons/si";
 import { TbAtom2Filled } from "react-icons/tb";
 
-const TERMINAL = new Set(["COMPLETED", "FAILED", "ABORTED"]);
 export interface JobRow {
   jobId: string;
   backend: string;
@@ -22,6 +21,8 @@ export interface JobRow {
   status: JobStatus;
   createdAt: string;
   finishedAt: string | null;
+  /** The name given in the composer, if any. */
+  name?: string | null;
 }
 
 export async function fetchJobs(): Promise<JobRow[]> {
@@ -90,8 +91,15 @@ const HEADERS = [
   "Mode",
 ];
 
-export default function JobsList() {
-  const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+/** `initialJobId` (from /jobs?job=<id>, e.g. a composer Compare card) opens that job's details once the list has it. */
+export default function JobsList({
+  initialJobId = null,
+}: {
+  initialJobId?: string | null;
+}) {
+  const [selectedJobId, setSelectedJobId] = useState<string | null>(
+    initialJobId,
+  );
 
   const {
     data: jobs,
@@ -120,13 +128,10 @@ export default function JobsList() {
           Get started with your first quantum job
         </h3>
         <div className="mb-6">
-          <span>
-            Jobs you submit will appear here. You can track their status and
-            view results once they complete.
-          </span>
+          <span>Jobs you submit will appear here.</span>
         </div>
 
-        <div>
+        <div className="flex flex-row gap-4 items-center justify-center">
           <a
             href={`${COLAB_NOTEBOOKS_BASE_URL}/quantum-quickstart.ipynb`}
             target="_blank"
@@ -137,6 +142,16 @@ export default function JobsList() {
             <span className="brand-link flex flex-row inline-flex items-center gap-1">
               {" "}
               Google Colab quickstart <MdOpenInNew className="text-xs" />
+            </span>
+          </a>
+          <a
+            href="/composer"
+            className="inline-flex w-fit items-center gap-1.5 default-radius text-sm font-medium text-gray-700 transition-colors"
+          >
+            <MdSchema className="text-md text-gray-400" />
+            <span className="brand-link flex flex-row inline-flex items-center gap-1">
+              {" "}
+              Composer <MdArrowForward className="text-xs" />
             </span>
           </a>
         </div>
@@ -180,6 +195,11 @@ export default function JobsList() {
                     className="cursor-pointer border-b border-gray-100 bg-white transition-colors last:border-0 hover:bg-gray-50"
                   >
                     <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-gray-500">
+                      {job.name && (
+                        <span className="block max-w-48 truncate font-sans text-sm text-gray-900" title={job.name} data-job-name>
+                          {job.name}
+                        </span>
+                      )}
                       <span title={job.jobId}>{shortId(job.jobId)}</span>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-gray-700">

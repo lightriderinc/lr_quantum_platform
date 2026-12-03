@@ -1,48 +1,55 @@
 "use client";
 
-import CreditsSummary, { fetchJson, type Credits } from "@/components/billing/CreditsSummary";
+import CreditsSummary from "@/components/billing/CreditsSummary";
 import JobResultView from "@/components/jobs/JobResultView";
-import CircuitSchematic, {
-  type CircuitType,
-} from "@/components/quantum/CircuitSchematic";
+import { TemplateSchematic } from "@/components/quantum/CircuitSchematic";
+import JobSubmitControls from "@/components/quantum/JobSubmitControls";
 import ShotsInput from "@/components/quantum/ShotsInput";
 import LRButton from "@/components/ui/LRButton";
-import WarningBox from "@/components/WarningBox";
+import { useActiveReservation } from "@/hooks/useActiveReservation";
+import { useJobSubmission } from "@/hooks/useJobSubmission";
+import { useRunnableBackends } from "@/hooks/useRunnableBackends";
+import { backendCondition } from "@/lib/backends/availability";
 import {
-  QUANTUM_BACKENDS,
-  type QuantumBackendId,
-} from "@/lib/quantum/backends";
-import {
-  CIRCUIT_PAYLOADS,
-  fetchQuantumJobDetail,
-  submitQuantumJob,
-} from "@/lib/quantum/client";
-import type { Job } from "@/types/job";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+  CIRCUIT_SECTIONS,
+  circuitTemplate,
+  composerHref,
+  templatesForQubits,
+  type BuiltCircuit,
+  type CircuitTemplateId,
+} from "@/lib/circuits/templates";
+import { getQuantumBackendId, QUANTUM_BACKENDS, type QuantumBackendId } from "@/lib/quantum/backends";
+import { RESERVATION_PAGE_HREF, RESERVATION_REQUIRED_LABEL, requiresReservation } from "@/lib/quantum/reservations";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { MdArrowLeft, MdClose } from "react-icons/md";
 
-const CIRCUITS: { value: CircuitType; label: string; description: string }[] = [
-  { value: "h", label: "H gate", description: "1-qubit superposition" },
-  { value: "bell", label: "Bell state", description: "2-qubit entangled pair" },
-];
+interface Selection {
+  id: CircuitTemplateId;
+  built: BuiltCircuit;
+}
 
-function toCircuitType(gate: string | undefined): CircuitType | null {
-  if (gate === "h" || gate === "bell") return gate;
-  return null;
+/** Builds the template afresh, so random circuits get new angles each time they're picked. */
+function select(id: CircuitTemplateId): Selection {
+  return { id, built: circuitTemplate(id).build() };
 }
 
 /**
- * Shared circuit-submission modal — the form/schematic/result logic
- * DemoCircuitModal originally built, generalized to take any backend instead
- * of a hardcoded one. Used by:
+ * The one submit popup: every "submit a circuit" entry opens this, with the
+ * shared circuit list (lib/circuits/templates.ts), grouped by section, with
+ * circuits wider than the backend hidden. Used by:
  *   - the Dashboard's "Submit sample circuits" tile (backend="iqm-garnet-mock")
- *   - the /backends catalog's "Submit a job" button on each of the 6 IQM cards
+ *   - every /backends card's "Submit a sample circuit" (BackendModal), with
+ *     that card's backend, and the Cepheus page's Connection tab
+ *   - the dashboard and /reservations reservation rows
  *   - (via NewJobModal) the Jobs page's real-hardware submission form
+ *   - the classroom's "Run on simulator" buttons
  *
  * The credit gate only applies when the backend actually costs something —
  * mock backends (costPerShotCents: 0) skip the /api/billing/credits fetch
  * entirely rather than gating on a balance that's never checked server-side.
+ * The credit, price and submit logic lives in useJobSubmission, shared with
+ * the /composer run panel.
  */
 export default function BackendSubmitModal({
   backend,
@@ -53,31 +60,34 @@ export default function BackendSubmitModal({
 }: {
   backend: QuantumBackendId;
   title?: string;
-  initialCircuit?: CircuitType;
+  initialCircuit?: CircuitTemplateId;
   /** Extra content shown above the result once the job has been submitted — e.g. course-specific next steps. */
   successMessage?: React.ReactNode;
   onClose: () => void;
 }) {
-  const queryClient = useQueryClient();
-  const [circuit, setCircuit] = useState<CircuitType>(initialCircuit);
+  // Only circuits that fit on this backend.
+  const templates = templatesForQubits(QUANTUM_BACKENDS[backend].maxQubits);
+  const [selection, setSelection] = useState<Selection>(() =>
+    select(templates.some((t) => t.id === initialCircuit) ? initialCircuit : templates[0].id),
+  );
   const [shots, setShots] = useState(1000);
-  const [submittedJob, setSubmittedJob] = useState<Job | null>(null);
-
-  const needsCredits = QUANTUM_BACKENDS[backend].costPerShotCents > 0;
-
-  const { data: credits } = useQuery({
-    queryKey: ["billing", "credits"],
-    queryFn: () => fetchJson<Credits>("/api/billing/credits"),
-    enabled: needsCredits,
+  const submission = useJobSubmission({
+    backend,
+    circuit: selection.built.payload,
+    shots,
+    gate: selection.id,
+    templateName: circuitTemplate(selection.id).name,
   });
-  // Real QPU access requires an unlocked account — a purchase or credits
-  // received from another user. The free signup grant alone doesn't unlock
-  // it, even if remainingCents > 0. Mirrors hasUnlockedCredits() server-side.
-  const blockedByCredits =
-    needsCredits &&
-    credits !== undefined &&
-    (!credits.hasUnlocked || credits.remainingCents <= 0);
-  const stillCheckingCredits = needsCredits && credits === undefined;
+  const { blockedByCredits, stillCheckingCredits, submittedJob, displayedJob } = submission;
+  // Live status, from the same catalog as the Backends page: an Offline or
+  // Unavailable backend can't be submitted to.
+  const { runnable } = useRunnableBackends();
+  const live = runnable.find((b) => getQuantumBackendId(b.id) === backend);
+  const condition = live ? backendCondition(live) : null;
+  // The real Cepheus runs only inside the user's own reserved window.
+  const reservation = useActiveReservation(requiresReservation(backend));
+  const needsBooking = requiresReservation(backend) && !reservation.loading && !reservation.active;
+  const unavailable = (condition?.blocked ?? false) || needsBooking || (requiresReservation(backend) && reservation.loading);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -87,73 +97,10 @@ export default function BackendSubmitModal({
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const {
-    mutate,
-    isPending,
-    isError,
-    error,
-    reset: resetMutation,
-  } = useMutation({
-    mutationFn: async () => {
-      const submitTime = new Date().toISOString();
-      const job = await submitQuantumJob(backend, CIRCUIT_PAYLOADS[circuit], shots);
-      return { job, submitTime };
-    },
-    onSuccess: ({ job, submitTime }) => {
-      queryClient.invalidateQueries({ queryKey: ["lr-jobs-list"] });
-      setSubmittedJob({
-        ...job,
-        status: job.status ?? "PENDING",
-        created_at: submitTime,
-        gate: circuit,
-        backend,
-        shots,
-      });
-    },
-  });
-
-  // JobResultView polls this same query key internally once it mounts below
-  // (refetchInterval, every 3s until terminal) — this subscribes to that
-  // same shared cache entry rather than polling separately. submitQuantumJob()'s
-  // response never carries finished_at (it can't — the job hasn't finished
-  // yet at submit time), so without folding this in, job.finished_at stays
-  // permanently unset for a freshly-submitted job and Runtime never has an
-  // end timestamp to compute from. Derived at render time (not written back
-  // into submittedJob via an effect) so this can't trigger a setState-during-
-  // effect render cascade.
-  const { data: submittedJobDetail } = useQuery({
-    queryKey: ["lr-job-detail", submittedJob?.uuid],
-    queryFn: () => fetchQuantumJobDetail(submittedJob!.uuid),
-    enabled: !!submittedJob,
-    retry: 0,
-  });
-
-  // created_at swaps to the persisted DB value (the same one /jobs' list and
-  // detail views use) as soon as it's available — no need to wait for
-  // terminal state, since our DB row exists well before the job finishes.
-  // finished_at still only backfills once genuinely terminal.
-  const displayedJob = submittedJob
-    ? {
-        ...submittedJob,
-        created_at: submittedJobDetail?.persistedCreatedAt ?? submittedJob.created_at,
-        finished_at:
-          submittedJob.finished_at ??
-          (submittedJobDetail?.isInTerminalState ? submittedJobDetail.finishedAt : undefined),
-      }
-    : submittedJob;
-
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    mutate();
+    if (!unavailable) submission.submit();
   }
-
-  function handleTryAnother() {
-    setSubmittedJob(null);
-    resetMutation();
-  }
-
-  const activeCircuit: CircuitType =
-    (submittedJob && toCircuitType(submittedJob.gate)) ?? circuit;
 
   return (
     <div
@@ -206,7 +153,7 @@ export default function BackendSubmitModal({
                         variant="secondary-outline"
                         icon={<MdArrowLeft className="text-lg" />}
                         iconPosition="left"
-                        onClick={handleTryAnother}
+                        onClick={submission.reset}
                         className="mt-1 w-fit"
                       >
                         Try Another
@@ -219,39 +166,47 @@ export default function BackendSubmitModal({
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-5">
                   <div>
-                    <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                    <label htmlFor="submit-circuit" className="mb-1.5 block text-sm font-medium text-gray-700">
                       Circuit
                     </label>
                     <select
-                      value={circuit}
-                      onChange={(e) =>
-                        setCircuit(e.target.value as CircuitType)
-                      }
+                      id="submit-circuit"
+                      value={selection.id}
+                      onChange={(e) => setSelection(select(e.target.value as CircuitTemplateId))}
                       className="default-radius w-full border border-gray-100 bg-white px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-gray-300"
                     >
-                      {CIRCUITS.map((c) => (
-                        <option key={c.value} value={c.value}>
-                          {c.label} — {c.description}
-                        </option>
-                      ))}
+                      {CIRCUIT_SECTIONS.map((section) => {
+                        const inSection = templates.filter((t) => t.section === section);
+                        if (inSection.length === 0) return null;
+                        return (
+                          <optgroup key={section} label={section}>
+                            {inSection.map((t) => (
+                              <option key={t.id} value={t.id}>
+                                {t.name}: {t.description}
+                              </option>
+                            ))}
+                          </optgroup>
+                        );
+                      })}
                     </select>
                   </div>
 
-                  <ShotsInput value={shots} onChange={setShots} />
+                  <ShotsInput value={shots} onChange={setShots} onBlur={submission.checkShots} error={submission.shotsError} />
 
-                  {isError && (
-                    <p className="text-sm text-red-500">
-                      {error instanceof Error && error.message
-                        ? error.message
-                        : "Failed to submit job. Please try again."}
+                  {needsBooking ? (
+                    <p className="text-sm text-red-600" data-reservation-required>
+                      {QUANTUM_BACKENDS[backend].name}: {RESERVATION_REQUIRED_LABEL}.{" "}
+                      <Link href={RESERVATION_PAGE_HREF} className="brand-link">
+                        Book a slot
+                      </Link>
+                    </p>
+                  ) : condition?.blocked && (
+                    <p className="text-sm text-red-600" data-backend-unavailable>
+                      {QUANTUM_BACKENDS[backend].name}: {condition?.label}
                     </p>
                   )}
 
-                  {needsCredits && (
-                    <WarningBox>
-                      Submitting circuits to QPUs will cost you credits
-                    </WarningBox>
-                  )}
+                  <JobSubmitControls submission={submission} />
 
                   <div className="flex justify-end gap-3 pt-1">
                     <LRButton variant="secondary-outline" onClick={onClose}>
@@ -260,9 +215,9 @@ export default function BackendSubmitModal({
                     <LRButton
                       variant="primary"
                       type="submit"
-                      disabled={isPending}
+                      disabled={!submission.canSubmit || unavailable}
                     >
-                      {isPending ? "Submitting…" : "Submit Job"}
+                      {submission.submitLabel}
                     </LRButton>
                   </div>
                 </form>
@@ -272,7 +227,12 @@ export default function BackendSubmitModal({
             {/* Right: circuit schematic (persists across both views, hidden when blocked by credits) */}
             {!blockedByCredits && (
               <div>
-                <CircuitSchematic circuit={activeCircuit} />
+                <TemplateSchematic
+                  template={circuitTemplate(selection.id)}
+                  built={selection.built}
+                  onNewAngles={() => setSelection(select(selection.id))}
+                  composerHref={composerHref(selection.id, selection.built)}
+                />
               </div>
             )}
           </div>

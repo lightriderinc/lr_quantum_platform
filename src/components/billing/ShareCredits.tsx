@@ -1,9 +1,9 @@
 "use client";
 
+import { formatCredits } from "@/lib/billing/formatCredits";
 import ModalShell from "@/components/applications/ModalShell";
 import {
   fetchJson,
-  formatCredits,
   type Credits,
 } from "@/components/billing/CreditsSummary";
 import LRButton from "@/components/ui/LRButton";
@@ -213,14 +213,14 @@ export default function ShareCredits() {
   return (
     <div className="flex-1 default-radius border border-gray-50 bg-gray-50 p-5">
       <div className="flex flex-row items-end justify-between">
-        <h2 className="text-lg font-semibold text-gray-800">Send credits</h2>
+        <h2 className="text-lg font-semibold text-gray-800">Send Light Rider credits</h2>
         <div className="inline-flex">
           <span className="text-sm">Current balance:</span>
           {credits.isLoading ? (
             <span className="ml-1 h-5 w-20 animate-pulse rounded bg-gray-200" />
           ) : (
             <span className="ml-1 text-sm font-medium">
-              {credits.data ? `${formatCredits(balanceCents)} credits` : "—"}
+              {credits.data ? formatCredits(balanceCents) : "—"}
             </span>
           )}
         </div>
@@ -306,7 +306,7 @@ export default function ShareCredits() {
               <span
                 className={`text-sm font-medium ${isOverBalance ? "text-red-600" : "text-gray-500"}`}
               >
-                {formatCredits(balanceCents - totalCents)} credits
+                {formatCredits(balanceCents - totalCents)}
               </span>
             </div>
           </div>
@@ -319,7 +319,7 @@ export default function ShareCredits() {
               <span
                 className={`text-lg font-medium ${isOverBalance ? "text-red-600" : "text-gray-800"}`}
               >
-                {formatCredits(totalCents)} credits
+                {formatCredits(totalCents)}
               </span>
             </div>
           </div>
@@ -327,7 +327,7 @@ export default function ShareCredits() {
           {isOverBalance && (
             <p className="mt-2 text-xs text-red-600">
               That&apos;s {formatCredits(totalCents - balanceCents)} more than
-              your balance of {formatCredits(balanceCents)} credits.
+              your balance of {formatCredits(balanceCents)}.
             </p>
           )}
         </div>
@@ -350,7 +350,7 @@ export default function ShareCredits() {
         <p className="mt-3 text-sm text-green-700">
           {send.data.replayed
             ? "This batch was already sent. Nothing was sent twice."
-            : `Sent ${formatCredits(send.data.totalSentCents)} credits. Your new balance is ${formatCredits(send.data.senderBalanceCents)} credits.`}
+            : `Sent ${formatCredits(send.data.totalSentCents)}. Your new balance is ${formatCredits(send.data.senderBalanceCents)}.`}
         </p>
       )}
 
@@ -414,7 +414,7 @@ function ReviewModal({
               >
                 <span className="truncate text-gray-800">{row.email}</span>
                 <span className="whitespace-nowrap font-medium text-gray-800">
-                  {formatCredits(row.credits)} credits
+                  {formatCredits(row.credits)}
                 </span>
               </li>
             ))}
@@ -426,13 +426,13 @@ function ReviewModal({
             <div className="flex items-center justify-between">
               <span className="text-sm text-gray-600">Current balance</span>
               <span className="text-sm font-medium text-gray-500">
-                {formatCredits(balanceCents)} credits
+                {formatCredits(balanceCents)}
               </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-sm text-gray-600">Balance after</span>
               <span className="text-sm font-medium text-gray-500">
-                {formatCredits(balanceCents - totalCents)} credits
+                {formatCredits(balanceCents - totalCents)}
               </span>
             </div>
           </div>
@@ -442,7 +442,7 @@ function ReviewModal({
                 Total to {rows.length} recipient{rows.length === 1 ? "" : "s"}
               </span>
               <span className="text-lg font-medium text-gray-800">
-                {formatCredits(totalCents)} credits
+                {formatCredits(totalCents)}
               </span>
             </div>
           </div>
@@ -470,7 +470,7 @@ function ReviewModal({
           >
             {isPending
               ? "Sending..."
-              : `Send ${formatCredits(totalCents)} credits`}
+              : `Send ${formatCredits(totalCents)}`}
           </LRButton>
         </div>
       </div>
@@ -486,7 +486,7 @@ function RowResults({ rows }: { rows: RowResult[] }) {
         if (row.status === "ok") {
           return (
             <li key={i} className="text-sm text-green-700">
-              Sent {formatCredits(row.amountCents)} credits to{" "}
+              Sent {formatCredits(row.amountCents)} to{" "}
               {row.recipientEmail || row.email}.
             </li>
           );
@@ -511,7 +511,7 @@ function RowResults({ rows }: { rows: RowResult[] }) {
         if (row.status === "self_transfer") {
           return (
             <li key={i} className="text-sm text-red-600">
-              {row.email} is your own address. You can&apos;t send credits to
+              {row.email} is your own address. You can&apos;t send Light Rider credits to
               yourself.
             </li>
           );

@@ -5,11 +5,13 @@ import DownloadButton from "@/components/ui/DownloadButton";
 import JobModeTag from "@/components/jobs/JobModeTag";
 import JobStatusBadge from "@/components/jobs/JobStatusBadge";
 import { formatDuration } from "@/lib/formatDuration";
-import { fetchQuantumJobDetail, fetchQuantumJobResult } from "@/lib/quantum/client";
-import type { Job } from "@/types/job";
-import { useQuery } from "@tanstack/react-query";
+import { measuredCounts, RESULT_TOP_OUTCOMES, shortenBitstring, visibleOutcomes } from "@/lib/jobs/outcomes";
+import { formatCreditsCharged, jobCircuit, showCancel } from "@/lib/jobs/details";
+import { cancelQuantumJob, fetchQuantumJobDetail, fetchQuantumJobResult } from "@/lib/quantum/client";
+import { TERMINAL_JOB_STATUSES as TERMINAL, type Job, type JobDetail } from "@/types/job";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 
-const TERMINAL = new Set(["COMPLETED", "FAILED", "ABORTED"]);
 
 interface Props {
   job: Job;
@@ -42,6 +44,20 @@ export default function JobResultView({ job, footer }: Props) {
   });
 
   const currentStatus = detail?.status ?? job.status;
+  const circuit = jobCircuit(detail?.circuit);
+
+  const queryClient = useQueryClient();
+  const cancel = useMutation({
+    mutationFn: () => cancelQuantumJob(job.uuid),
+    onSuccess: (status) => {
+      // Show the new status now; the next fetch confirms it from qpu-proxy.
+      queryClient.setQueryData<JobDetail>(["lr-job-detail", job.uuid], (old) => (old ? { ...old, status } : old));
+      queryClient.invalidateQueries({ queryKey: ["lr-job-detail", job.uuid] });
+      queryClient.invalidateQueries({ queryKey: ["lr-jobs-list"] });
+      // A paid job's credits come back on cancel.
+      queryClient.invalidateQueries({ queryKey: ["billing"] });
+    },
+  });
 
   const createdAt = detail?.createdAt ?? job.created_at;
   const finishedAt = detail?.finishedAt ?? job.finished_at;
@@ -57,14 +73,20 @@ export default function JobResultView({ job, footer }: Props) {
       ? formatDuration(job.created_at, finishedAt)
       : null;
 
-  const { data: counts, isLoading: isCountsLoading } = useQuery({
+  const { data: rawCounts, isLoading: isCountsLoading } = useQuery({
     queryKey: ["lr-job-result", job.uuid],
     queryFn: () => fetchQuantumJobResult(job.uuid),
     enabled: currentStatus === "COMPLETED",
   });
 
+  // Bars show only the classical bits a measurement writes (as the composer
+  // preview does); Raw counts stay exactly as qpu-proxy returned them.
+  const counts = rawCounts ? measuredCounts(rawCounts, detail?.circuit) : rawCounts;
   const total = counts ? Object.values(counts).reduce((a, b) => a + b, 0) : 0;
-  const countsJson = counts ? JSON.stringify(counts, null, 2) : "";
+  const countsJson = rawCounts ? JSON.stringify(rawCounts, null, 2) : "";
+  // Many-qubit jobs can return hundreds of outcomes: show the top ones first.
+  const [showAllOutcomes, setShowAllOutcomes] = useState(false);
+  const outcomes = counts ? visibleOutcomes(counts, showAllOutcomes) : { shown: [], total: 0 };
 
   return (
     <div className="flex flex-col gap-5">
@@ -80,6 +102,7 @@ export default function JobResultView({ job, footer }: Props) {
           finished yet, etc.) show "—" rather than skipping the cell, so the
           grid stays stable instead of reflowing per job. */}
       <div className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm sm:grid-cols-3">
+        {detail?.name && <Field label="Name" value={<span className="break-words" data-job-name>{detail.name}</span>} />}
         <Field label="Status" value={<JobStatusBadge status={currentStatus} />} />
         <Field label="Backend" value={job.backend ?? "—"} />
         <Field label="Mode" value={<JobModeTag backend={job.backend} />} />
@@ -96,6 +119,7 @@ export default function JobResultView({ job, footer }: Props) {
           label="Number of shots"
           value={job.shots !== undefined ? job.shots.toLocaleString() : "—"}
         />
+        <Field label="Credits" value={<span data-job-credits>{formatCreditsCharged(detail?.creditsCharged) ?? "—"}</span>} />
       </div>
 
       {currentStatus === "COMPLETED" && isCountsLoading && (
@@ -130,14 +154,15 @@ export default function JobResultView({ job, footer }: Props) {
                 Measurement Results
               </h4>
               <div className="space-y-2.5">
-                {Object.entries(counts)
-                  .sort(([, a], [, b]) => b - a)
-                  .map(([state, count]) => {
+                {outcomes.shown.map(([state, count]) => {
                     const pct = total > 0 ? (count / total) * 100 : 0;
                     return (
                       <div key={state} className="flex items-center gap-3">
-                        <span className="min-w-10 shrink-0 whitespace-nowrap font-mono text-sm text-gray-700">
-                          |{state}⟩
+                        <span
+                          className="min-w-10 max-w-[45%] shrink-0 overflow-hidden whitespace-nowrap font-mono text-sm text-gray-700"
+                          title={state.length > 16 ? state : undefined}
+                        >
+                          |{shortenBitstring(state)}⟩
                         </span>
                         <div className="flex-1 overflow-hidden rounded bg-gray-100">
                           <div
@@ -152,6 +177,18 @@ export default function JobResultView({ job, footer }: Props) {
                     );
                   })}
               </div>
+              {outcomes.total > RESULT_TOP_OUTCOMES && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllOutcomes((v) => !v)}
+                  className="brand-link mt-3 cursor-pointer text-sm"
+                  aria-expanded={showAllOutcomes}
+                >
+                  {showAllOutcomes
+                    ? `Show the top ${RESULT_TOP_OUTCOMES}`
+                    : `Show all ${outcomes.total.toLocaleString()} outcomes`}
+                </button>
+              )}
             </div>
 
             {/* Raw counts, exportable — the source data behind the bars above. */}
@@ -168,7 +205,7 @@ export default function JobResultView({ job, footer }: Props) {
                   />
                 </div>
               </div>
-              <pre className="default-radius overflow-x-auto border border-gray-100 bg-gray-50 p-3 font-mono text-xs text-gray-700">
+              <pre className="max-h-64 default-radius overflow-auto border border-gray-100 bg-gray-50 p-3 font-mono text-xs text-gray-700">
                 {countsJson}
               </pre>
             </div>
@@ -180,12 +217,41 @@ export default function JobResultView({ job, footer }: Props) {
         currentStatus === "PROCESSING") && (
         <div className="default-radius border border-dashed border-gray-100 p-5 text-center text-sm text-gray-500">
           Waiting for results…
+          {showCancel(job.backend, currentStatus) && (
+            <div className="mt-3">
+              <button
+                type="button"
+                onClick={() => cancel.mutate()}
+                disabled={cancel.isPending}
+                className="cursor-pointer text-sm font-medium text-red-600 hover:underline disabled:cursor-wait disabled:opacity-50"
+                data-job-cancel
+              >
+                {cancel.isPending ? "Cancelling…" : "Cancel job"}
+              </button>
+              {cancel.error && <p className="mt-1 text-xs text-red-500">{cancel.error.message}</p>}
+            </div>
+          )}
         </div>
       )}
 
-      {(currentStatus === "FAILED" || currentStatus === "ABORTED") && (
+      {(currentStatus === "FAILED" || currentStatus === "ABORTED" || currentStatus === "CANCELLED") && (
         <div className="default-radius border border-dashed border-red-200 p-5 text-center text-sm text-red-500">
-          Job {currentStatus.toLowerCase()}.
+          <p>Job {currentStatus.toLowerCase()}.</p>
+          {detail?.error && <p className="mt-1 break-words text-xs text-red-400" data-job-error>{detail.error}</p>}
+        </div>
+      )}
+
+      {circuit && (
+        <div data-job-circuit>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-gray-500">
+              Circuit{circuit.presetName ? `: ${circuit.presetName}` : ""}
+            </p>
+            <CopyButton value={circuit.qasm} label="Copy" />
+          </div>
+          <pre className="max-h-64 default-radius overflow-auto border border-gray-100 bg-gray-50 p-3 font-mono text-xs text-gray-700">
+            {circuit.qasm}
+          </pre>
         </div>
       )}
 

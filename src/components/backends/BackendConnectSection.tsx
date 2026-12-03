@@ -4,8 +4,13 @@ import { handleSignIn } from "@/app/actions/auth";
 import BackendConnectSectionSkeleton from "@/components/backends/BackendConnectSectionSkeleton";
 import LRButton from "@/components/ui/LRButton";
 import { COLAB_NOTEBOOKS_BASE_URL } from "@/lib/colab";
-import { getQuantumBackendId } from "@/lib/quantum/backends";
-import { fetchMyReservations } from "@/lib/quantum/reservations";
+import { getQuantumBackendId, isPricedPerJob } from "@/lib/quantum/backends";
+import {
+  activeReservation,
+  fetchMyReservations,
+  isReservationOnlyBackend,
+  RESERVATION_PAGE_HREF,
+} from "@/lib/quantum/reservations";
 import type { Backend } from "@/types/backend";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -13,9 +18,6 @@ import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { MdCheck, MdContentCopy, MdOpenInNew } from "react-icons/md";
 import InfoBox from "../InfoBox";
-
-/** rigetti-cepheus is only submittable during a reserved window. */
-const RESERVED_ONLY_BACKEND_ID = "rigetti.qpu.Cepheus-1-108Q";
 
 // Real backends get their own notebook (backend hardcoded in the submit
 // cell); mock backends — and anything unrecognized — fall through to the
@@ -38,6 +40,12 @@ const COLAB_NOTEBOOK_BY_BACKEND: Record<string, string> = {
   "iqm-sirius": "quantum-quickstart-iqm-sirius.ipynb",
   "rigetti-cepheus-mock": "quantum-quickstart-rigetti-mock.ipynb",
   "rigetti-cepheus": "quantum-quickstart-rigetti-cepheus.ipynb",
+  // IonQ: one notebook each. The Forte QPU notebooks get the price from
+  // /api/lr/quantum/estimate and submit with confirmedPriceCredits.
+  "ionq-simulator": "quantum-quickstart-ionq-simulator.ipynb",
+  "ionq-forte-1-simulator": "quantum-quickstart-ionq-forte-1-simulator.ipynb",
+  "ionq-forte-1": "quantum-quickstart-ionq-forte-1.ipynb",
+  "ionq-forte-enterprise-1": "quantum-quickstart-ionq-forte-enterprise-1.ipynb",
 };
 
 function colabUrl(backendId: string | null): string {
@@ -61,7 +69,7 @@ function colabUrl(backendId: string | null): string {
  */
 const subscribeToNothing = () => () => {};
 const readOrigin = () => window.location.origin;
-const readOriginOnServer = () => "https://platform.lightriderinc.com";
+const readOriginOnServer = () => "https://quantum.lightriderinc.com";
 
 /**
  * `baseUrl` is the origin the reader is currently on, not a hardcoded
@@ -70,7 +78,7 @@ const readOriginOnServer = () => "https://platform.lightriderinc.com";
  * 401 that looks like a bad key. Same trap the notebooks now avoid with their
  * environment selector.
  */
-function pythonSnippet(backendId: string, baseUrl: string): string {
+function snippetSetup(baseUrl: string): string {
   return `%pip install -q uv
 !uv pip install -q --system lightrider==1.5.2 requests
 import requests
@@ -86,7 +94,44 @@ circuit = Circuit(2, name="bell")
 circuit.h(0)
 circuit.cx(0, 1)
 circuit.measure_all()
+`;
+}
 
+/**
+ * Per-job priced backends (IonQ Forte): the same two steps as their Colab
+ * notebooks. Get the price from /estimate (charges nothing), then submit
+ * with confirmedPriceCredits; the submit route refuses a job without it.
+ */
+function pricedSnippet(backendId: string, baseUrl: string): string {
+  return `${snippetSetup(baseUrl)}
+backend = "${backendId}"
+shots = 1000
+body = {"backend": backend, "circuit": circuit.to_payload(), "shots": shots}
+
+# 1. Get the price in credits. Nothing is charged here.
+estimate = session.post(f"{base_url}/api/lr/quantum/estimate", json=body)
+if not estimate.ok:
+    detail = estimate.json()
+    raise RuntimeError(f"{detail.get('error')}: {detail.get('message', '')}")
+price_credits = estimate.json()["priceCredits"]
+print(f"Price for this job: {price_credits:,} Light Rider credits")
+
+# 2. Submit with that price confirmed. This charges it and runs the job.
+response = session.post(
+    f"{base_url}/api/lr/quantum/submit",
+    json={**body, "confirmedPriceCredits": price_credits},
+)
+if not response.ok:
+    detail = response.json()
+    raise RuntimeError(f"{detail.get('error')}: {detail.get('message', '')}")
+job = response.json()
+print("Job submitted:", job["job_uuid"])
+print("Charged:", job["priceCredits"], "Light Rider credits")
+`;
+}
+
+function pythonSnippet(backendId: string, baseUrl: string): string {
+  return `${snippetSetup(baseUrl)}
 response = session.post(
     f"{base_url}/api/lr/quantum/submit",
     json={"backend": "${backendId}", "circuit": circuit.to_payload(), "shots": 1000},
@@ -127,7 +172,7 @@ export default function BackendConnectSection({
     readOriginOnServer,
   );
   const quantumBackendId = getQuantumBackendId(backend.id);
-  const isReservedOnlyBackend = backend.id === RESERVED_ONLY_BACKEND_ID;
+  const isReservedOnlyBackend = isReservationOnlyBackend(backend.id);
 
   const { data: hasApiKey, isLoading } = useQuery({
     queryKey: ["settings", "has-api-key"],
@@ -141,11 +186,7 @@ export default function BackendConnectSection({
     enabled: isAuthenticated && isReservedOnlyBackend,
   });
 
-  const hasActiveReservation = (reservations ?? []).some(
-    (r) =>
-      new Date(r.startTime).getTime() <= now &&
-      now <= new Date(r.endTime).getTime(),
-  );
+  const hasActiveReservation = activeReservation(reservations, now) !== null;
 
   if (!isAuthenticated) {
     return (
@@ -166,7 +207,7 @@ export default function BackendConnectSection({
     return (
       <>
         <p className="mt-3 mb-6 text-sm text-gray-600">
-          Simulators run without an API key — see the{" "}
+          Simulators run without an API key. See the{" "}
           <a
             href="https://docs.lightriderinc.com/platform/sdk/getting-started.html"
             target="_blank"
@@ -199,7 +240,7 @@ export default function BackendConnectSection({
   if (!quantumBackendId) {
     return (
       <p className="mt-3 text-sm text-gray-600">
-        This backend isn&apos;t available for direct API submission yet.
+        This backend isn&apos;t available through the API yet.
       </p>
     );
   }
@@ -208,7 +249,11 @@ export default function BackendConnectSection({
     return <BackendConnectSectionSkeleton />;
   }
 
-  const snippet = pythonSnippet(quantumBackendId, snippetBaseUrl);
+  // Every card's example targets its own backend. Per-job priced backends
+  // (IonQ Forte) get the price first and submit with it confirmed.
+  const snippet = isPricedPerJob(quantumBackendId)
+    ? pricedSnippet(quantumBackendId, snippetBaseUrl)
+    : pythonSnippet(quantumBackendId, snippetBaseUrl);
 
   async function handleCopy() {
     try {
@@ -227,12 +272,11 @@ export default function BackendConnectSection({
       </p>
       {isReservedOnlyBackend && (
         <InfoBox>
-          Submitting jobs to Rigetti Cepheus 1-108Q is only possible in reserved
-          time slots.
+          Rigetti Cepheus-1-108Q only runs jobs during a reserved time slot.
           <br />
-          To view free slots and book a reservation, visit the{" "}
+          Book a slot on the{" "}
           <Link
-            href="/backends/rigetti-cepheus-1-108q?tab=reservation"
+            href={RESERVATION_PAGE_HREF}
             className="underline font-medium text-blue-700 hover:text-[var(--brand-primary)]"
           >
             reservation page
@@ -287,11 +331,7 @@ export default function BackendConnectSection({
             {isReservedOnlyBackend && !hasActiveReservation ? (
               <LRButton
                 variant="primary"
-                onClick={() =>
-                  router.push(
-                    "/backends/rigetti-cepheus-1-108q?tab=reservation",
-                  )
-                }
+                onClick={() => router.push(RESERVATION_PAGE_HREF)}
               >
                 Book a reservation
               </LRButton>

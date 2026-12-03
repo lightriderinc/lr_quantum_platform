@@ -52,7 +52,7 @@ export default function PurchaseHistoryTable() {
   if (!isLoading && (!purchases || purchases.length === 0)) {
     return (
       <div className="default-radius border border-dashed border-gray-200 bg-gray-50 p-16 text-center mt-5 text-sm text-gray-500">
-        Your purchases will appear here once you buy compute credits.
+        Your purchases will appear here once you buy Light Rider credits.
       </div>
     );
   }

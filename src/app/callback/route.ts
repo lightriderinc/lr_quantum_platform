@@ -9,6 +9,7 @@ import {
 import { linkInviteOnSignIn } from '@/lib/billing/acceptInvite';
 import { INVITE_TOKEN_COOKIE } from '@/lib/billing/inviteCookie';
 import { getLogtoContext, handleSignIn } from '@logto/next/server-actions';
+import { LogtoClientError, LogtoError, LogtoRequestError } from '@logto/node';
 import { isRedirectError } from 'next/dist/client/components/redirect-error';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -25,6 +26,47 @@ import { NextRequest, NextResponse } from 'next/server';
  *    surface an error page.
  */
 export async function GET(request: NextRequest) {
+  // Never a 500 from here. Next's redirects travel as thrown errors and pass
+  // through; anything else unexpected sends the visitor home.
+  try {
+    return await handleCallback(request);
+  } catch (err) {
+    if (isRedirectError(err)) throw err;
+    console.error('[callback] unexpected error; redirecting home:', err);
+    return NextResponse.redirect(new URL('/', request.nextUrl.origin));
+  }
+}
+
+/**
+ * Link previews in chat apps probe the URL with HEAD. Never finish a sign-in
+ * for them: the code is single-use and belongs to the real browser request.
+ */
+export async function HEAD(request: NextRequest) {
+  return NextResponse.redirect(new URL('/', request.nextUrl.origin));
+}
+
+/**
+ * A sign-in that can't be finished: a reused or stale callback URL
+ * (callback_uri_verification.state_mismatched), a missing sign-in session
+ * (sign_in_session.not_found, e.g. cookies dropped or a second tab), or a
+ * code Logto refuses (oidc.invalid_grant, e.g. already redeemed). Logged and
+ * sent home: still signed in if a session survived, otherwise signed out with
+ * the normal Log in button. Never starts another sign-in, so it can't loop.
+ */
+async function recoverFromSignInError(request: NextRequest, err: LogtoError | LogtoClientError | LogtoRequestError) {
+  let isAuthenticated = false;
+  try {
+    ({ isAuthenticated } = await getLogtoContext(logtoConfig));
+  } catch {
+    // Unreadable session: treat as signed out.
+  }
+  console.warn(
+    `[callback] sign-in could not be completed (${err.code}); redirecting home ${isAuthenticated ? 'with the existing session' : 'signed out'}.`,
+  );
+  return NextResponse.redirect(new URL('/', request.nextUrl.origin));
+}
+
+async function handleCallback(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const error = searchParams.get('error');
   // Logto's error answers carry no returnTo; the silent check left the page
@@ -93,11 +135,15 @@ export async function GET(request: NextRequest) {
   // click and silent check here; see app/actions/auth.ts) by THROWING Next's
   // redirect to it. Hold that redirect until the invite linking below has run,
   // so it still covers every sign-in. Any other error is a real sign-in
-  // failure and propagates unchanged.
+  // failure: a Logto error is recovered from below, anything else is logged
+  // and sent home (see GET).
   let pendingRedirect: unknown = null;
   try {
     await handleSignIn(logtoConfig, searchParams);
   } catch (err) {
+    if (err instanceof LogtoError || err instanceof LogtoClientError || err instanceof LogtoRequestError) {
+      return recoverFromSignInError(request, err);
+    }
     if (!isRedirectError(err)) throw err;
     pendingRedirect = err;
   }

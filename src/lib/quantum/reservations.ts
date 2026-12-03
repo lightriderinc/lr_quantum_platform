@@ -16,6 +16,60 @@ export function isReservationCatalogId(id: string): boolean {
   return id === RESERVED_CEPHEUS_BACKEND_ID;
 }
 
+/**
+ * The real Cepheus-1-108Q catalog card. It only runs jobs inside a reserved
+ * time slot, so wherever the catalog would show on-demand availability or a
+ * submit path, it points to booking instead.
+ */
+export const RESERVATION_ONLY_BACKEND_ID = "rigetti.qpu.Cepheus-1-108Q";
+
+export function isReservationOnlyBackend(id: string): boolean {
+  return id === RESERVATION_ONLY_BACKEND_ID;
+}
+
+/** Where reservations are booked and listed (the Cepheus page's Reservation tab). */
+export const RESERVATION_PAGE_HREF = "/backends/rigetti-cepheus-1-108q?tab=reservation";
+
+/** The submit backend that only runs inside the user's own reserved window (the real Cepheus; its mock is unaffected). */
+export const RESERVATION_REQUIRED_BACKEND = "rigetti-cepheus";
+
+export function requiresReservation(quantumBackendId: string | null | undefined): boolean {
+  return quantumBackendId === RESERVATION_REQUIRED_BACKEND;
+}
+
+/** Status shown, and the server's message, when the real Cepheus is picked outside a reservation. */
+export const RESERVATION_REQUIRED_LABEL = "Reservation required";
+export const RESERVATION_REQUIRED_MESSAGE =
+  "Rigetti Cepheus-1-108Q runs only during your reserved time slot. Book a slot to run on it.";
+
+/** The reservation whose window holds `now` (start inclusive, end exclusive), or null. */
+export function activeReservation<T extends { startTime: string; endTime: string }>(
+  reservations: readonly T[] | null | undefined,
+  now: number,
+): T | null {
+  return (
+    reservations?.find((r) => {
+      const start = new Date(r.startTime).getTime();
+      const end = new Date(r.endTime).getTime();
+      return start <= now && now < end;
+    }) ?? null
+  );
+}
+
+/** Ms until the next window starts or ends after `now` (when "active" can change), or null when none is ahead. */
+export function msUntilReservationChange(
+  reservations: readonly { startTime: string; endTime: string }[] | null | undefined,
+  now: number,
+): number | null {
+  let next: number | null = null;
+  for (const r of reservations ?? []) {
+    for (const t of [new Date(r.startTime).getTime(), new Date(r.endTime).getTime()]) {
+      if (t > now && (next === null || t < next)) next = t;
+    }
+  }
+  return next === null ? null : next - now;
+}
+
 // Same physical device as the "rigetti-cepheus" QUANTUM_BACKENDS entry —
 // reused from there rather than re-hardcoded, so the two stay in sync.
 export const RESERVATION_DEVICE_INSTANCE = QUANTUM_BACKENDS["rigetti-cepheus"].deviceInstance;
@@ -36,7 +90,7 @@ export const RESERVED_CEPHEUS_BACKEND_CARD: Backend = {
   queueDepth: null,
   details: {
     description:
-      "Book a guaranteed time slot on the real Cepheus-1-108Q QPU — pay upfront for exclusive access during your window, instead of best-effort submission whenever the device happens to be free.",
+      "Book a time slot for exclusive access to the Rigetti Cepheus-1-108Q QPU. You pay upfront.",
   },
 };
 

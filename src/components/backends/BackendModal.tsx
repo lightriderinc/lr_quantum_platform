@@ -1,11 +1,13 @@
 "use client";
 
+import { formatCredits } from "@/lib/billing/formatCredits";
 import BackendSubmitModal from "@/components/quantum/BackendSubmitModal";
 import {
-  availabilityTextClass,
-  formatAvailability,
+  backendCondition,
   formatQueue,
+  formatQueueTime,
 } from "@/lib/backends/availability";
+import { ionqDeviceFromCatalogId } from "@/lib/ionq/details";
 import { getQuantumBackendId } from "@/lib/quantum/backends";
 import type { Backend } from "@/types/backend";
 import Link from "next/link";
@@ -14,7 +16,8 @@ import { MdClose } from "react-icons/md";
 import { RiExpandDiagonalFill } from "react-icons/ri";
 import InfoBox from "../InfoBox";
 import BackendConnectSection from "./BackendConnectSection";
-import BackendStatusBadge from "./BackendStatusBadge";
+import BackendAvailabilityBadge from "./BackendAvailabilityBadge";
+import IonqBackendDetails from "./IonqBackendDetails";
 import QubitMap from "./QubitMap";
 
 type Spec = { label: string; value: React.ReactNode };
@@ -44,20 +47,24 @@ export default function BackendModal({
 
   const {
     name,
-    status,
     queueDepth,
     type,
     qubits,
     provider,
     pricing,
     availability,
+    queueTimeMs,
   } = backend;
   const quantumBackendId = getQuantumBackendId(backend.id);
+  // IonQ devices get their own section (live details from IonQ) in place of
+  // the generic description and spec grid below.
+  const ionqDevice = ionqDeviceFromCatalogId(backend.id);
   const d = backend.details ?? {};
 
   const pct = (n?: number) => (n != null ? `${n} %` : undefined);
   const us = (n?: number) => (n != null ? `${n} µs` : undefined);
-  const availabilityLabel = formatAvailability(availability);
+  // Same condition as the header badge, so the two never disagree.
+  const condition = backendCondition(backend);
 
   const specs: Spec[] = (
     [
@@ -69,10 +76,14 @@ export default function BackendModal({
         value: queueDepth !== null ? formatQueue(queueDepth) : null,
       },
       {
+        label: "Predicted queue time",
+        value: queueTimeMs != null && !condition.blocked ? formatQueueTime(queueTimeMs) : null,
+      },
+      {
         label: "Availability",
-        value: availabilityLabel ? (
-          <span className={availabilityTextClass(availability)}>
-            {availabilityLabel}
+        value: availability ? (
+          <span className={condition.tone === "available" ? "text-emerald-600" : "text-gray-400"}>
+            {condition.label}
           </span>
         ) : null,
       },
@@ -134,7 +145,7 @@ export default function BackendModal({
 
         <div className="mb-6 flex flex-wrap items-end gap-x-6 gap-y-2 pr-12">
           <h1 className="text-2xl font-semibold">{name}</h1>
-          <BackendStatusBadge status={status} />
+          <BackendAvailabilityBadge backend={backend} plain />
           {/* Only the real Cepheus-1-108Q device (not its mock or the
               reservation card) has topology/calibration data — LR-TECH-001
               Phase 6. */}
@@ -151,6 +162,10 @@ export default function BackendModal({
           )}
         </div>
 
+        {ionqDevice ? (
+          <IonqBackendDetails backend={backend} device={ionqDevice} />
+        ) : (
+        <>
         <div className="mb-8 flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
           {d.description && (
             <p className="max-w-2xl text-sm leading-relaxed text-gray-600">
@@ -160,10 +175,10 @@ export default function BackendModal({
           {pricing && (
             <div className="flex shrink-0 flex-col gap-1 text-sm">
               <span className="font-medium">
-                {pricing.creditsPerSecond.toFixed(2)} credits / second
+                {formatCredits(Number(pricing.creditsPerSecond.toFixed(2)))} / second
               </span>
               <span className="font-medium">
-                {pricing.creditsPerHour.toFixed(2)} credits / hour
+                {formatCredits(Number(pricing.creditsPerHour.toFixed(2)))} / hour
               </span>
             </div>
           )}
@@ -177,14 +192,16 @@ export default function BackendModal({
             </div>
           ))}
         </div>
+        </>
+        )}
 
         {d.qubitMap && d.qubitMap.nodes.length > 0 && (
           <div className="mt-8">
             <h2 className="mb-3 text-base font-semibold">Qubit map</h2>
             {backend.id === "rigetti.qpu.Cepheus-1-108Q" && (
               <InfoBox>
-                The following qubit map shows a simplified representation for Rigetti Cepheus 1-108Q. <br />
-                For accurate and more detailed information, please visit the device&apos;s{" "}
+                This qubit map is simplified. <br />
+                For full details, see the{" "}
                 <Link
                   href="/backends/rigetti-cepheus-1-108q?tab=topology"
                   className="underline text-blue-700 font-medium hover:text-[var(--brand-primary)]"

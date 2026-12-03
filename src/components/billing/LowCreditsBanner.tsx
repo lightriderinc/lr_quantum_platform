@@ -1,6 +1,7 @@
 "use client";
 
-import { fetchJson, formatCredits, type Credits } from "@/components/billing/CreditsSummary";
+import { formatCredits } from "@/lib/billing/formatCredits";
+import { fetchJson, type Credits } from "@/components/billing/CreditsSummary";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -55,14 +56,14 @@ export default function LowCreditsBanner() {
     <div className="mb-6 flex items-start gap-2 default-radius border-l-2 border-amber-400 bg-amber-50 py-2 pl-3 pr-3">
       <MdWarningAmber className="mt-0.5 shrink-0 text-lg text-amber-500" />
       <p className="flex-1 text-xs text-black">
-        Only {formatCredits(data!.remainingCents)} Light Rider credits left — top up
+        Only {formatCredits(data!.remainingCents)} left — top up
         to keep running jobs on real hardware.
       </p>
       <Link
         href="/settings/manage-credits/purchase"
         className="shrink-0 default-radius bg-amber-500 px-3 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
       >
-        Buy more credits
+        Buy more Light Rider credits
       </Link>
       <button
         type="button"

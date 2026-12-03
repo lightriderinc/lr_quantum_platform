@@ -13,7 +13,7 @@ export default function OutOfCreditsNotice() {
         className="mt-3 inline-block default-radius px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
         style={{ backgroundColor: "var(--brand-primary)" }}
       >
-        Buy more credits
+        Buy more Light Rider credits
       </Link>
     </div>
   );

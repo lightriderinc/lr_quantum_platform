@@ -1,3 +1,4 @@
+import { formatCredits } from "@/lib/billing/formatCredits";
 import { randomUUID } from "crypto";
 import type { Customer } from "@prisma/client";
 import { Prisma } from "@prisma/client";
@@ -221,7 +222,7 @@ export async function transferCreditsBatch(
         status: "invalid_amount",
         email,
         amountCents: row.amountCents,
-        message: "Enter a whole number of credits greater than zero.",
+        message: "Enter a whole number of Light Rider credits greater than zero.",
       });
       continue;
     }
@@ -309,7 +310,7 @@ export async function transferCreditsBatch(
   if (sender.creditsBalanceCents < totalCents) {
     return {
       status: "insufficient_balance",
-      message: `This batch totals ${totalCents.toLocaleString()} credits but your balance is ${sender.creditsBalanceCents.toLocaleString()}. Nothing was sent.`,
+      message: `This batch totals ${formatCredits(totalCents)} but your balance is ${formatCredits(sender.creditsBalanceCents)}. Nothing was sent.`,
       balanceCents: sender.creditsBalanceCents,
       requestedCents: totalCents,
       rows: results,
@@ -402,7 +403,7 @@ export async function transferCreditsBatch(
     if (err instanceof InsufficientBalanceError) {
       return {
         status: "insufficient_balance",
-        message: `This batch totals ${err.requestedCents.toLocaleString()} credits but your balance is ${err.balanceCents.toLocaleString()}. Nothing was sent.`,
+        message: `This batch totals ${formatCredits(err.requestedCents)} but your balance is ${formatCredits(err.balanceCents)}. Nothing was sent.`,
         balanceCents: err.balanceCents,
         requestedCents: err.requestedCents,
         rows: results,
@@ -427,7 +428,7 @@ export async function transferCreditsBatch(
     return {
       status: "error",
       cause: "server",
-      message: "The transfer failed and no credits were moved. Please try again.",
+      message: "The transfer failed and no Light Rider credits were moved. Please try again.",
       detail: err instanceof Error ? err.message : String(err),
     };
   }

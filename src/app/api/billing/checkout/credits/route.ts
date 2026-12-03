@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
       {
         price_data: {
           currency: "usd",
-          product_data: { name: "Light Rider quantum compute credits" },
+          product_data: { name: "Light Rider credits" },
           unit_amount: Math.round(amountUsd * 100),
         },
         quantity: 1,

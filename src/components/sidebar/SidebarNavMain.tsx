@@ -44,7 +44,8 @@ export default function SidebarNavMain({
           <SidebarNavItem
             name="Legal"
             icon={MdGavel}
-            href="/legal"
+            href="https://cloud.lightriderinc.com/legal"
+            external
             onNavigate={onNavigate}
           />
         </ul>
