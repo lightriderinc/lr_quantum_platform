@@ -3,6 +3,13 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   pageExtensions: ['js', 'jsx', 'md', 'mdx', 'ts', 'tsx'],
+  // Version skew protection: a tab left open across a deploy gets a full
+  // reload on its next navigation instead of loading mismatched code. Vercel
+  // sets NEXT_DEPLOYMENT_ID when Skew Protection is on in the project settings
+  // (Next's build refuses a deploymentId that differs from it, so it comes
+  // first); VERCEL_DEPLOYMENT_ID covers deploys without that toggle. Unset
+  // locally, where it does nothing.
+  deploymentId: process.env.NEXT_DEPLOYMENT_ID ?? process.env.VERCEL_DEPLOYMENT_ID,
   // Pins the deployed git branch into the client bundle at build time, for the
   // "Open in Colab" links (see src/lib/colab.ts).
   //
