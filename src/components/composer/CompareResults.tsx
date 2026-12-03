@@ -40,7 +40,12 @@ const FINISH_TIME_GRACE_MS = 60_000;
 export default function CompareResults({ run, onClose }: { run: CompareRun; onClose: () => void }) {
   // A new run comes into view (on narrow screens it sits above the run panel).
   const sectionRef = useRef<HTMLElement>(null);
-  useEffect(() => sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), []);
+  // Block body on purpose: newer browsers return a Promise from scrollIntoView,
+  // and an arrow that returned it would hand React a non-function "cleanup",
+  // which throws when the composer unmounts (e.g. "View job" to /jobs?job=).
+  useEffect(() => {
+    sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
   const terminalAt = useRef(new Map<string, number>());
   const details = useQueries({
     queries: run.jobs.map((job) => ({
