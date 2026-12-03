@@ -1,3 +1,23 @@
+## [2.3.4](https://github.com/lightriderinc/lr_quantum_platform/compare/v2.3.3...v2.3.4) (2026-12-03)
+
+
+### Bug Fixes
+
+* - the platform updates panel no longer shows 2024 ([b7ad0df](https://github.com/lightriderinc/lr_quantum_platform/commit/b7ad0df97a302598f837a6fdabce33f4baedd758))
+* added composer link tp dashboard getting started ([75de7b9](https://github.com/lightriderinc/lr_quantum_platform/commit/75de7b9ae20d87161dc663800c6b65b18a76ddd6))
+* added composer to jobs empty state ([1a693cc](https://github.com/lightriderinc/lr_quantum_platform/commit/1a693cc615ee2915dfdb9bbc09d3c818cdb6d80c))
+* added upload qasm circuit function for future addition ([c514407](https://github.com/lightriderinc/lr_quantum_platform/commit/c514407f07bf55e0547710fc0d45c07afbdefc96))
+* drafted deprecated or unused pages ([1963a89](https://github.com/lightriderinc/lr_quantum_platform/commit/1963a89344c586372d8cf69ca0992ca46fa065b5))
+* gate styles updated in composer ([ab11704](https://github.com/lightriderinc/lr_quantum_platform/commit/ab11704f7bc6d23725e6e4a5731febaccc184eea))
+* initial composer styles updated ([69fbc59](https://github.com/lightriderinc/lr_quantum_platform/commit/69fbc5969226b90e731296d66842a3c1a83c0f57))
+* platform name in welcome page ([2960c7d](https://github.com/lightriderinc/lr_quantum_platform/commit/2960c7d4a14a04a57a56983ffa6923828c6d80cc))
+* removed backend overview in catalog ([ca6b298](https://github.com/lightriderinc/lr_quantum_platform/commit/ca6b2983e662390f30b598f94c4ba2f8b0da7fac))
+* run modal updated ([afb4ad2](https://github.com/lightriderinc/lr_quantum_platform/commit/afb4ad2189be6541114159dcd26c914f36325ce8))
+* show availability instead of status ([2c6a454](https://github.com/lightriderinc/lr_quantum_platform/commit/2c6a454cf13501846afd497f845915406c1f8101))
+* sidebar legal link external to cloud ([fda487d](https://github.com/lightriderinc/lr_quantum_platform/commit/fda487d9029c9dd1f8175537ed2b602a1f0281fb))
+* updated colab link ([602e184](https://github.com/lightriderinc/lr_quantum_platform/commit/602e184d6bc173a04aa477490f10e57643f3646a))
+* updated legal links in dashboard ([5fc196d](https://github.com/lightriderinc/lr_quantum_platform/commit/5fc196df1e5da771e5d64522d4149b14b62dfe6a))
+
 ## [2.3.3](https://github.com/lightriderinc/cloud_platform_nextjs/compare/v2.3.2...v2.3.3) (2026-11-10)
 
 
