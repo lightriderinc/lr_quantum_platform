@@ -10,22 +10,6 @@ const nextConfig: NextConfig = {
   // first); VERCEL_DEPLOYMENT_ID covers deploys without that toggle. Unset
   // locally, where it does nothing.
   deploymentId: process.env.NEXT_DEPLOYMENT_ID ?? process.env.VERCEL_DEPLOYMENT_ID,
-  // Pins the deployed git branch into the client bundle at build time, for the
-  // "Open in Colab" links (see src/lib/colab.ts).
-  //
-  // Read here rather than straight from the component because the plain
-  // VERCEL_GIT_COMMIT_REF is a server-only variable: Next inlines only
-  // NEXT_PUBLIC_* into browser code, and every consumer is a client component.
-  // Vercel also publishes NEXT_PUBLIC_VERCEL_GIT_COMMIT_REF itself, but only
-  // when "Automatically expose System Environment Variables" is enabled on the
-  // project. Mapping it here works either way and removes that dependency, so
-  // the links cannot quietly regress to `main` because of a dashboard toggle.
-  env: {
-    NEXT_PUBLIC_COLAB_BRANCH:
-      process.env.VERCEL_GIT_COMMIT_REF ??
-      process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_REF ??
-      '',
-  },
   // Anti-framing (clickjacking) on every page and API response. Only
   // frame-ancestors, not a full CSP, so no script or style is affected.
   // X-Frame-Options covers older browsers; frame-ancestors supersedes it.

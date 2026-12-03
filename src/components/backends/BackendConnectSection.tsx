@@ -29,11 +29,8 @@ import InfoBox from "../InfoBox";
 // until this entry, the real card silently fell through to the generic
 // notebook instead of a 404, which is why the gap went unnoticed.
 //
-// The branch in the URL is no longer hardcoded: COLAB_NOTEBOOKS_BASE_URL is
-// built from the deployment's own git ref (see lib/colab.ts), so a preview
-// links at the notebooks in the branch it was built from and production links
-// at main. The sequencing gap this comment used to warn about — a new
-// notebook 404ing in Colab until its branch merged — no longer exists.
+// Every link points at the notebooks on main (see lib/colab.ts), so a new
+// notebook only opens in Colab once it is merged to main.
 const COLAB_NOTEBOOK_BY_BACKEND: Record<string, string> = {
   "iqm-garnet": "quantum-quickstart-iqm-garnet.ipynb",
   "iqm-emerald": "quantum-quickstart-iqm-emerald.ipynb",
