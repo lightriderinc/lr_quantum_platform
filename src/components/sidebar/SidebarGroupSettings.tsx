@@ -75,7 +75,8 @@ export default function SidebarGroupSettings({
           />
           <SidebarNavItem
             name="Rewards"
-            href="/settings/rewards"
+            external
+            href="https://cloud.lightriderinc.com/settings/rewards"
             icon={MdGroupAdd}
             onNavigate={onNavigate}
           />
