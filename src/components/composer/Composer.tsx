@@ -56,6 +56,16 @@ import {
   type Cell,
 } from "@/lib/composer/gridNav";
 import {
+  historyReducer,
+  initialHistory,
+  loadHistory,
+  loadHistoryOpen,
+  saveHistory,
+  saveHistoryOpen,
+  tabStorage,
+  type SessionRun,
+} from "@/lib/composer/sessionHistory";
+import {
   outcomeProbabilities,
   qubitSummaries,
   simulate,
@@ -83,7 +93,8 @@ import ModalShell from "../applications/ModalShell";
 import DownloadButton from "../ui/DownloadButton";
 import LRButton from "../ui/LRButton";
 import CircuitGrid, { type PendingGate } from "./CircuitGrid";
-import CompareResults, { type CompareRun } from "./CompareResults";
+import RunHistory from "./RunHistory";
+import type { CompareRun } from "./RunResults";
 import GatePalette, { type DragPayload } from "./GatePalette";
 import ProbabilityPanel from "./ProbabilityPanel";
 import QasmPanel from "./QasmPanel";
@@ -190,8 +201,21 @@ export default function Composer({
   // Single run or Compare; Compare checks several backends instead (each too
   // small for the circuit is greyed out there), so the single choice limits nothing.
   const [runMode, setRunMode] = useState<RunMode>("single");
-  // The last Compare run's results, kept while the page is open.
-  const [compareRun, setCompareRun] = useState<CompareRun | null>(null);
+  // Runs sent from this tab, newest first (lib/composer/sessionHistory.ts):
+  // restored after mount, like the autosave, and saved on every change.
+  const [history, historyDispatch] = useReducer(historyReducer, initialHistory);
+  // The run just sent, for the history to open (and scroll to, for Compare).
+  const [revealRun, setRevealRun] = useState<{ id: string; scroll: boolean } | null>(null);
+  useEffect(() => {
+    const store = tabStorage();
+    historyDispatch({ type: "load", runs: loadHistory(store, maxQubitsFor(null)), open: loadHistoryOpen(store) });
+  }, []);
+  useEffect(() => {
+    if (history.loaded) saveHistory(tabStorage(), history.runs);
+  }, [history.loaded, history.runs]);
+  useEffect(() => {
+    if (history.loaded) saveHistoryOpen(tabStorage(), history.open);
+  }, [history.loaded, history.open]);
   // The "Configure & run" modal holding the run panel.
   const [runOpen, setRunOpen] = useState(false);
   // The keyboard shortcuts list, opened with "?".
@@ -213,6 +237,7 @@ export default function Composer({
   const selectedGate = circuit.gates.find((g) => g.id === selectedId) ?? null;
 
   const payload = useMemo(() => toLrCircuit(circuit), [circuit]);
+  const payloadKey = useMemo(() => JSON.stringify(payload), [payload]);
   const qasm = useMemo(() => toQasm3(circuit), [circuit]);
   const stats = useMemo(() => circuitStats(circuit), [circuit]);
   // One simulation feeds both the chart and the per-qubit indicators; none
@@ -244,6 +269,13 @@ export default function Composer({
         : null,
     [simulation],
   );
+
+  /** Adds a run just sent to the history (with the circuit as it ran) and opens it there. */
+  function recordRun(kind: SessionRun["kind"], run: CompareRun, scroll: boolean) {
+    const id = `${kind}:${run.submittedAt}:${run.jobs.map((j) => j.jobId ?? j.backend).join(",")}`;
+    historyDispatch({ type: "add", run: { ...run, id, kind, circuit, templateName: loadedName } });
+    setRevealRun({ id, scroll });
+  }
 
   function placeAt(name: GateName, qubit: number, column: number) {
     const def = gateDef(name);
@@ -703,11 +735,21 @@ export default function Composer({
           </div>
         </section>
 
-        {compareRun && (
-          <CompareResults
-            key={compareRun.id}
-            run={compareRun}
-            onClose={() => setCompareRun(null)}
+        {isAuthenticated && history.runs.length > 0 && (
+          <RunHistory
+            runs={history.runs}
+            open={history.open}
+            onOpenChange={(open) => historyDispatch({ type: "setOpen", open })}
+            reveal={revealRun}
+            currentCircuitKey={payloadKey}
+            onOpenInEditor={(run) => {
+              dispatch({ type: "template", circuit: run.circuit, name: run.templateName ?? undefined });
+              setSelectedIds([]);
+              setPending(null);
+              editorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
+            onRemove={(id) => historyDispatch({ type: "remove", id })}
+            onClear={() => historyDispatch({ type: "clear" })}
           />
         )}
         <ProbabilityPanel
@@ -753,11 +795,15 @@ export default function Composer({
               mode={runMode}
               onModeChange={setRunMode}
               ideal={ideal}
-              onJobSubmitted={jobAlerts.watch}
+              onSingleRun={(run) => {
+                if (run.jobs[0].jobId) jobAlerts.watch({ id: run.jobs[0].jobId, name: run.jobs[0].name });
+                // The result shows in the modal; the history keeps it for later.
+                recordRun("single", run, false);
+              }}
               onCompareRun={(run) => {
                 for (const job of run.jobs) if (job.jobId) jobAlerts.watch({ id: job.jobId, name: job.name });
-                setCompareRun(run);
                 // Results show on the page, beneath the editor.
+                recordRun("compare", run, true);
                 setRunOpen(false);
               }}
             />
