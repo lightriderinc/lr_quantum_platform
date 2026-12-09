@@ -1,7 +1,7 @@
-import { formatCredits } from "@/lib/billing/formatCredits";
 import CreditsTopUp from "@/components/billing/CreditsTopUp";
 import InfoBox from "@/components/InfoBox";
 import BackButton from "@/components/ui/BackButton";
+import { formatCredits } from "@/lib/billing/formatCredits";
 
 export const metadata = {
   title: "Purchase Credits | Light Rider Quantum",
@@ -89,7 +89,8 @@ export default function PurchaseCreditsPage() {
                 IQM Simulators
               </span>
               <br />
-              Submitting jobs to simulators does not consume Light Rider credits.
+              Submitting jobs to simulators does not consume Light Rider
+              credits.
             </InfoBox>
           </div>
 
@@ -120,7 +121,8 @@ export default function PurchaseCreditsPage() {
             <InfoBox>
               <span className="font-semibold text-blue-700">Rigetti QPUs</span>
               <br />
-              Runtime is priced at $1,125 per 15-minute time slot — {formatCredits(112_500)}
+              Runtime is priced at $1,125 per 15-minute time slot —{" "}
+              {formatCredits(112_500)}
               per 15 minutes.
               <br />
               <br />
@@ -128,7 +130,8 @@ export default function PurchaseCreditsPage() {
                 Rigetti Simulators
               </span>
               <br />
-              Submitting jobs to simulators does not consume Light Rider credits.
+              Submitting jobs to simulators does not consume Light Rider
+              credits.
             </InfoBox>
           </div>
 
@@ -151,6 +154,26 @@ export default function PurchaseCreditsPage() {
               </tbody>
             </table>
           </div>
+
+          <h3 className="text-sm font-semibold text-gray-400 mb-3 mt-5">
+            IonQ Runtime
+          </h3>
+          <div className="mb-3">
+            <InfoBox>
+              <span className="font-semibold text-blue-700">IonQ QPUs</span>
+              <br />
+              Runtime pricing is calculated by IonQ based on circuit and shot count,and is displayed before job submission.
+              <br />
+              <br />
+              <span className="font-semibold text-blue-700">
+                IonQ Simulators
+              </span>
+              <br />
+              Submitting jobs to simulators does not consume Light Rider
+              credits.
+            </InfoBox>
+          </div>
+
         </div>
 
         {/*
