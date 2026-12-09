@@ -9,7 +9,7 @@ import JobsList, { type JobRow } from "./JobsList";
 // "View job" on a composer Compare card goes to /jobs?job=<id> by client-side
 // navigation. That keeps the composer's React Query cache (the jobs list and
 // the job's details are already in it) and unmounts the composer. It used to
-// crash on that unmount: CompareResults' effect returned scrollIntoView's
+// crash on that unmount: the composer's Compare results effect returned scrollIntoView's
 // Promise as its "cleanup". These tests run without a DOM (Node only), so they
 // check the two halves: the popup opens from ?job= with the warm cache, and no
 // effect in the app can return a value again.

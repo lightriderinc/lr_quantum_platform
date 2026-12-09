@@ -127,7 +127,7 @@ export default function CreditsSummary({
         </span>{" "}
         <span className="pb-1">
           Light Rider credits remaining{" "}
-          <HintIcon text="Simulator (mock) jobs are free and never deduct credits. QPU jobs (Garnet, Emerald, Sirius) deduct credits per shot at submission time." />
+          <HintIcon text="Simulator (mock) jobs are free and never deduct credits. QPU job costs are displayed at submission time. " />
         </span>
       </p>
 

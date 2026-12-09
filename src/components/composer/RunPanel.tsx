@@ -3,7 +3,7 @@
 import { handleSignIn } from "@/app/actions/auth";
 import BackendAvailabilityBadge from "@/components/backends/BackendAvailabilityBadge";
 import CreditsSummary from "@/components/billing/CreditsSummary";
-import type { CompareRun } from "@/components/composer/CompareResults";
+import type { CompareRun } from "@/components/composer/RunResults";
 import CompareRunForm, { JobNameInput } from "@/components/composer/CompareRunForm";
 import JobResultView from "@/components/jobs/JobResultView";
 import JobSubmitControls from "@/components/quantum/JobSubmitControls";
@@ -18,7 +18,6 @@ import { BACKEND_TABS, backendTab, countByTab, matchesBackendSearch, type Backen
 import { backendPriceLabel, FORTE_MINIMUM_PROBE } from "@/lib/composer/backendPrice";
 import type { LrCircuitPayload } from "@/lib/composer/circuit";
 import { COMPARE_MAX, type Distribution } from "@/lib/composer/compare";
-import type { WatchedJob } from "@/lib/composer/jobAlerts";
 import { getQuantumBackendId, isPricedPerJob, type QuantumBackendId } from "@/lib/quantum/backends";
 import { fetchJobPrice } from "@/lib/quantum/client";
 import {
@@ -45,7 +44,7 @@ import { MdArrowLeft, MdCheckBox, MdCheckBoxOutlineBlank, MdClose } from "react-
 // Compare mode, switched on by a checkable card above the list: the list
 // becomes checkboxes (2 to 4 backends, same greying out), and CompareRunForm
 // runs the circuit on all of them at once; the composer shows the results
-// (CompareResults). The chosen backends show as removable chips, and each tab
+// (RunResults, in the run history). The chosen backends show as removable chips, and each tab
 // badges how many it holds, so a pick on the other tab is never out of sight.
 export type RunMode = "single" | "compare";
 
@@ -61,7 +60,7 @@ export default function RunPanel({
   onModeChange,
   ideal,
   onCompareRun,
-  onJobSubmitted,
+  onSingleRun,
 }: {
   payload: LrCircuitPayload;
   /** The template the circuit still matches unedited, stored with the job; null otherwise. */
@@ -78,8 +77,8 @@ export default function RunPanel({
   /** The circuit's ideal distribution (in-browser statevector), or null above the preview limit. */
   ideal: Distribution | null;
   onCompareRun: (run: CompareRun) => void;
-  /** A single-run job was accepted (for the job-done alert). */
-  onJobSubmitted?: (job: WatchedJob) => void;
+  /** A single-run job was accepted (for the job-done alert and the run history). */
+  onSingleRun?: (run: CompareRun) => void;
 }) {
   const { runnable, loading } = useRunnableBackends();
 
@@ -104,7 +103,18 @@ export default function RunPanel({
     gate: "composer",
     templateName,
     jobName,
-    onSubmitted: (id) => selected && onJobSubmitted?.({ id, name: selected.name }),
+    onSubmitted: (id) => {
+      if (!selected) return;
+      const submittedAt = new Date().toISOString();
+      onSingleRun?.({
+        id: submittedAt,
+        jobs: [{ backend: quantumId, name: selected.name, jobId: id, error: null }],
+        ideal,
+        shots,
+        submittedAt,
+        jobName: jobName.trim() || null,
+      });
+    },
   });
 
   // Each row's price. The Forte minimum is the same for any circuit and shot

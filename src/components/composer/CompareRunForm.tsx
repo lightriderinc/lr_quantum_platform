@@ -1,7 +1,7 @@
 "use client";
 
 import CreditsSummary, { fetchJson, type Credits } from "@/components/billing/CreditsSummary";
-import type { CompareRun } from "@/components/composer/CompareResults";
+import type { CompareRun } from "@/components/composer/RunResults";
 import ShotsInput from "@/components/quantum/ShotsInput";
 import { primeJobAlerts } from "@/hooks/useJobDoneAlerts";
 import LRButton from "@/components/ui/LRButton";
@@ -109,7 +109,7 @@ export default function CompareRunForm({
       const jobs = await submitCompare(selection, (b) =>
         submitQuantumJob(b, payload, shots, kinds.get(b)?.kind === "quoted" ? (kinds.get(b)?.credits ?? undefined) : undefined, templateName, jobName),
       );
-      onRun({ id: submittedAt, jobs, ideal, shots, submittedAt });
+      onRun({ id: submittedAt, jobs, ideal, shots, submittedAt, jobName: jobName.trim() || null });
       queryClient.invalidateQueries({ queryKey: ["lr-jobs-list"] });
       queryClient.invalidateQueries({ queryKey: ["billing"] });
     } finally {
