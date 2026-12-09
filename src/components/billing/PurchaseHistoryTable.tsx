@@ -43,7 +43,7 @@ export default function PurchaseHistoryTable() {
 
   if (error) {
     return (
-      <p className="mt-5 text-sm text-red-500">
+      <p className="text-sm text-red-500">
         {error instanceof Error ? error.message : "Failed to load purchase history."}
       </p>
     );
@@ -51,14 +51,14 @@ export default function PurchaseHistoryTable() {
 
   if (!isLoading && (!purchases || purchases.length === 0)) {
     return (
-      <div className="default-radius border border-dashed border-gray-200 bg-gray-50 p-16 text-center mt-5 text-sm text-gray-500">
+      <div className="default-radius border border-dashed border-gray-200 bg-gray-50 p-16 text-center text-sm text-gray-500">
         Your purchases will appear here once you buy Light Rider credits.
       </div>
     );
   }
 
   return (
-    <div className="mt-5 overflow-x-auto default-radius border border-gray-100">
+    <div className="overflow-x-auto default-radius border border-gray-100">
       <table className="w-full text-left text-sm">
         <thead className="bg-gray-100">
           <tr>
