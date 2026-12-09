@@ -14,8 +14,10 @@ export default function TokensPage() {
       </p>
       <div className="mb-4">
         <InfoBox>
-          Your Light Rider API Key is used to authenticate and track your job
-          submissions. <br /> Keep it secret to avoid unauthorized access.
+          Your Light Rider API Key is used to authenticate and track your
+          submissions. <br/> It can also spend credits on other Light Rider Cloud
+          solutions (entropy extraction). Keep it secret, and rotate it if
+          it is ever exposed.
         </InfoBox>
       </div>
       <div>
