@@ -1,3 +1,14 @@
+## [2.3.5](https://github.com/lightriderinc/lr_quantum_platform/compare/v2.3.4...v2.3.5) (2026-12-09)
+
+
+### Bug Fixes
+
+* api keys page updated ([4c1f1ad](https://github.com/lightriderinc/lr_quantum_platform/commit/4c1f1ad3162b2a30c9bf72bb43b2ec6f7a3170ce))
+* composer run tab history ([a4c173c](https://github.com/lightriderinc/lr_quantum_platform/commit/a4c173c79dae6c1964421cd84f6701eb461bfd7b))
+* credit pricing info tooltip updated ([f93631d](https://github.com/lightriderinc/lr_quantum_platform/commit/f93631dabbaab6e917e477437a73f0d0ddc109c7))
+* full payment and usage history added ([105edd8](https://github.com/lightriderinc/lr_quantum_platform/commit/105edd8a9e3bc77b6beeb0ad7f372ca3ef997902))
+* updated pricing information ([d9c1d8a](https://github.com/lightriderinc/lr_quantum_platform/commit/d9c1d8a7cd5fe3710df6316c82b19996e589b1eb))
+
 ## [2.3.4](https://github.com/lightriderinc/lr_quantum_platform/compare/v2.3.3...v2.3.4) (2026-12-03)
 
 
