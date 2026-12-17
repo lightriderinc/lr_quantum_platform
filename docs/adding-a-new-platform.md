@@ -251,7 +251,21 @@ table exists.
 
 ---
 
-## 6. Pre-flight checklist
+## 6. Account-level emails: nothing to add
+
+The welcome email every new account receives is sent from **one place**:
+Cloud's tenant-wide Logto webhook (`/api/webhooks/logto/events`, event
+`User.Created`; see `src/lib/email/welcomeEmail.ts` in Cloud). Because this
+app shares the Logto tenant, a signup through it is already covered.
+
+> Do not add a welcome (or any once-per-account) email to this app's
+> `/callback`. The callback only sees sign-ins to this app, and anyone who
+> signed up on one platform and later visits another would be emailed twice.
+> Per-account reactions belong behind the Logto webhook, in Cloud.
+
+---
+
+## 7. Pre-flight checklist
 
 - [ ] Dev port pinned in `package.json`, unique across platforms
 - [ ] All 3 redirect URIs registered

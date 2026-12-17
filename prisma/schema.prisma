@@ -416,6 +416,26 @@ model RevokedLogtoSession {
 }
 
 // ---------------------------------------------------------------------------
+// Welcome email
+//
+// One row per Logto user who has been, or is being, sent the welcome email
+// (lib/email/welcomeEmail.ts). The row IS the once-per-user guarantee: Logto
+// delivers webhooks at least once, and User.Created and PostRegister both
+// announce the same signup, so without it one signup could be welcomed two or
+// three times. Keyed on the Logto `sub` because every platform shares one
+// Logto tenant — a person is welcomed once per account, not once per platform.
+// ---------------------------------------------------------------------------
+
+model WelcomeEmail {
+  logtoUserId       String    @id // Logto `sub`
+  email             String // address the welcome was sent to
+  claimedAt         DateTime  @default(now()) // when a delivery took ownership of sending; an unsent claim older than STALE_CLAIM_MS may be retaken
+  sentAt            DateTime? // null = claimed, not (yet) confirmed sent
+  postmarkMessageId String? // Postmark MessageID, for finding the exact message in Postmark Activity
+  createdAt         DateTime  @default(now())
+}
+
+// ---------------------------------------------------------------------------
 // Backend status light
 //
 // Written only by the status poller (GET /api/cron/backend-status, Vercel Cron,
