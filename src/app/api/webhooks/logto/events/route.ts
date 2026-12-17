@@ -6,8 +6,9 @@ import {
 import {
   LOGTO_SIGNATURE_HEADER,
   getCreatedUser,
-  isLogtoWebhookConfigured,
+  logtoWebhookSigningKey,
   parseLogtoWebhookPayload,
+  signingKeyFingerprint,
   verifyLogtoWebhookSignature,
   type LogtoWebhookPayload,
 } from "@/lib/logto/webhooks";
@@ -44,17 +45,20 @@ const EVENT_HANDLERS: Record<string, EventHandler> = {
 };
 
 export async function POST(request: Request) {
-  if (!isLogtoWebhookConfigured()) {
+  const signingKey = logtoWebhookSigningKey();
+  if (!signingKey) {
     console.error("[logto-events] LOGTO_WEBHOOK_SIGNING_KEY is not configured; rejecting delivery.");
     return json({ error: "Webhook is not configured." }, 503);
   }
 
   const rawBody = new Uint8Array(await request.arrayBuffer());
   const signature = request.headers.get(LOGTO_SIGNATURE_HEADER);
-  if (
-    !verifyLogtoWebhookSignature(rawBody, signature, process.env.LOGTO_WEBHOOK_SIGNING_KEY!)
-  ) {
-    console.error("[logto-events] signature verification failed.");
+  if (!verifyLogtoWebhookSignature(rawBody, signature, signingKey)) {
+    // The fingerprint identifies which key this deployment loaded, so a
+    // mismatch with the key shown in Logto can be confirmed from the logs.
+    console.error(
+      `[logto-events] signature verification failed (loaded key ${signingKeyFingerprint(signingKey)}; signature header ${signature ? "present" : "missing"}).`,
+    );
     return json({ error: "Invalid signature." }, 401);
   }
 

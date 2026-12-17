@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 /**
  * Logto webhooks (Logto Console -> Webhooks) — the tenant-wide event feed.
@@ -21,13 +21,26 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 export const LOGTO_SIGNATURE_HEADER = "logto-signature-sha-256";
 
 /**
- * Whether a signing key is configured. Same placeholder guard as
- * isEmailConfigured(): a literal "[SENSITIVE]" is a configured-looking value
- * that would make every signature check fail.
+ * The webhook's signing key, or null when not configured. Trimmed, because a
+ * key pasted into a dashboard easily picks up an invisible trailing space or
+ * newline, and one stray character makes every signature check fail. Same
+ * placeholder guard as isEmailConfigured(): a literal "[SENSITIVE]" is a
+ * configured-looking value that cannot work.
  */
-export function isLogtoWebhookConfigured(): boolean {
-  const key = process.env.LOGTO_WEBHOOK_SIGNING_KEY;
-  return Boolean(key) && key !== "[SENSITIVE]";
+export function logtoWebhookSigningKey(): string | null {
+  const key = process.env.LOGTO_WEBHOOK_SIGNING_KEY?.trim();
+  return key && key !== "[SENSITIVE]" ? key : null;
+}
+
+/**
+ * A short, non-reversible fingerprint of a signing key (first 8 hex chars of
+ * its SHA-256, plus its length), for logs. Lets someone confirm which key a
+ * deployment actually loaded — by computing the same fingerprint from the key
+ * shown in Logto — without the key itself ever being logged.
+ */
+export function signingKeyFingerprint(key: string): string {
+  const digest = createHash("sha256").update(key).digest("hex");
+  return `sha256:${digest.slice(0, 8)} length:${key.length}`;
 }
 
 /**
