@@ -418,12 +418,16 @@ model RevokedLogtoSession {
 // ---------------------------------------------------------------------------
 // Welcome email
 //
-// One row per Logto user who has been, or is being, sent the welcome email
-// (lib/email/welcomeEmail.ts). The row IS the once-per-user guarantee: Logto
-// delivers webhooks at least once, and User.Created and PostRegister both
-// announce the same signup, so without it one signup could be welcomed two or
-// three times. Keyed on the Logto `sub` because every platform shares one
-// Logto tenant — a person is welcomed once per account, not once per platform.
+// One row per Logto user who has been, or is being, sent the welcome email.
+// The sender lives in the Cloud app (lr_cloud: src/lib/email/welcomeEmail.ts);
+// the table is defined here because this repo owns the shared database's
+// migrations.
+//
+// The row IS the once-per-user guarantee: Logto delivers webhooks at least
+// once, and User.Created and PostRegister both announce the same signup, so
+// without it one signup could be welcomed two or three times. Keyed on the
+// Logto `sub` because every platform shares one Logto tenant — a person is
+// welcomed once per account, not once per platform.
 // ---------------------------------------------------------------------------
 
 model WelcomeEmail {
