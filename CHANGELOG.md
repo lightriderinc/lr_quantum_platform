@@ -1,3 +1,10 @@
+# [2.4.0](https://github.com/lightriderinc/lr_quantum_platform/compare/v2.3.5...v2.4.0) (2026-12-21)
+
+
+### Features
+
+* add qubit map to IonQ backend details ([e0b999e](https://github.com/lightriderinc/lr_quantum_platform/commit/e0b999e2dd0e3ad711a74f43f985d84b3bda2972))
+
 ## [2.3.5](https://github.com/lightriderinc/lr_quantum_platform/compare/v2.3.4...v2.3.5) (2026-12-09)
 
 
