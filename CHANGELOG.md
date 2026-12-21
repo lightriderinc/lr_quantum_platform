@@ -1,3 +1,247 @@
+## [2.3.5](https://github.com/lightriderinc/lr_quantum_platform/compare/v2.3.4...v2.3.5) (2026-12-09)
+
+
+### Bug Fixes
+
+* api keys page updated ([4c1f1ad](https://github.com/lightriderinc/lr_quantum_platform/commit/4c1f1ad3162b2a30c9bf72bb43b2ec6f7a3170ce))
+* composer run tab history ([a4c173c](https://github.com/lightriderinc/lr_quantum_platform/commit/a4c173c79dae6c1964421cd84f6701eb461bfd7b))
+* credit pricing info tooltip updated ([f93631d](https://github.com/lightriderinc/lr_quantum_platform/commit/f93631dabbaab6e917e477437a73f0d0ddc109c7))
+* full payment and usage history added ([105edd8](https://github.com/lightriderinc/lr_quantum_platform/commit/105edd8a9e3bc77b6beeb0ad7f372ca3ef997902))
+* updated pricing information ([d9c1d8a](https://github.com/lightriderinc/lr_quantum_platform/commit/d9c1d8a7cd5fe3710df6316c82b19996e589b1eb))
+
+## [2.3.4](https://github.com/lightriderinc/lr_quantum_platform/compare/v2.3.3...v2.3.4) (2026-12-03)
+
+
+### Bug Fixes
+
+* - the platform updates panel no longer shows 2024 ([b7ad0df](https://github.com/lightriderinc/lr_quantum_platform/commit/b7ad0df97a302598f837a6fdabce33f4baedd758))
+* added composer link tp dashboard getting started ([75de7b9](https://github.com/lightriderinc/lr_quantum_platform/commit/75de7b9ae20d87161dc663800c6b65b18a76ddd6))
+* added composer to jobs empty state ([1a693cc](https://github.com/lightriderinc/lr_quantum_platform/commit/1a693cc615ee2915dfdb9bbc09d3c818cdb6d80c))
+* added upload qasm circuit function for future addition ([c514407](https://github.com/lightriderinc/lr_quantum_platform/commit/c514407f07bf55e0547710fc0d45c07afbdefc96))
+* drafted deprecated or unused pages ([1963a89](https://github.com/lightriderinc/lr_quantum_platform/commit/1963a89344c586372d8cf69ca0992ca46fa065b5))
+* gate styles updated in composer ([ab11704](https://github.com/lightriderinc/lr_quantum_platform/commit/ab11704f7bc6d23725e6e4a5731febaccc184eea))
+* initial composer styles updated ([69fbc59](https://github.com/lightriderinc/lr_quantum_platform/commit/69fbc5969226b90e731296d66842a3c1a83c0f57))
+* platform name in welcome page ([2960c7d](https://github.com/lightriderinc/lr_quantum_platform/commit/2960c7d4a14a04a57a56983ffa6923828c6d80cc))
+* removed backend overview in catalog ([ca6b298](https://github.com/lightriderinc/lr_quantum_platform/commit/ca6b2983e662390f30b598f94c4ba2f8b0da7fac))
+* run modal updated ([afb4ad2](https://github.com/lightriderinc/lr_quantum_platform/commit/afb4ad2189be6541114159dcd26c914f36325ce8))
+* show availability instead of status ([2c6a454](https://github.com/lightriderinc/lr_quantum_platform/commit/2c6a454cf13501846afd497f845915406c1f8101))
+* sidebar legal link external to cloud ([fda487d](https://github.com/lightriderinc/lr_quantum_platform/commit/fda487d9029c9dd1f8175537ed2b602a1f0281fb))
+* updated colab link ([602e184](https://github.com/lightriderinc/lr_quantum_platform/commit/602e184d6bc173a04aa477490f10e57643f3646a))
+* updated legal links in dashboard ([5fc196d](https://github.com/lightriderinc/lr_quantum_platform/commit/5fc196df1e5da771e5d64522d4149b14b62dfe6a))
+
+## [2.3.3](https://github.com/lightriderinc/cloud_platform_nextjs/compare/v2.3.2...v2.3.3) (2026-11-10)
+
+
+### Bug Fixes
+
+* updated page titles ([7938411](https://github.com/lightriderinc/cloud_platform_nextjs/commit/7938411660211df954db7418a84dad34a25a0192))
+
+## [2.3.2](https://github.com/lightriderinc/cloud_platform_nextjs/compare/v2.3.1...v2.3.2) (2026-11-09)
+
+
+### Bug Fixes
+
+* return to page after sign-in check, close open redirect ([4abc59e](https://github.com/lightriderinc/cloud_platform_nextjs/commit/4abc59e30cf3a86018127036293a3437cfd7b19d))
+
+## [2.3.1](https://github.com/lightriderinc/cloud_platform_nextjs/compare/v2.3.0...v2.3.1) (2026-11-09)
+
+
+### Bug Fixes
+
+* no signed-out flash on settings, jobs and classroom ([bbef29d](https://github.com/lightriderinc/cloud_platform_nextjs/commit/bbef29d6a12e8da14cf705b2251fc3c59c412bd4))
+
+# [2.3.0](https://github.com/lightriderinc/cloud_platform_nextjs/compare/v2.2.1...v2.3.0) (2026-10-13)
+
+
+### Bug Fixes
+
+* added rewards banner ([3c54e9b](https://github.com/lightriderinc/cloud_platform_nextjs/commit/3c54e9b6fe07736e7458fc575bdc03c99afe5558))
+* board card active styles added ([5a96259](https://github.com/lightriderinc/cloud_platform_nextjs/commit/5a962599e928973ac0330e777bf86d03142e9b39))
+* classroom card badges div ([b20546d](https://github.com/lightriderinc/cloud_platform_nextjs/commit/b20546d512195d85f673d6d9668f88f2107d0842))
+* classroom link added to dashboard getting started ([50c5c59](https://github.com/lightriderinc/cloud_platform_nextjs/commit/50c5c5957d094f293ab26b744c8b80a905bc0337))
+* course navigation mobile ([7b67935](https://github.com/lightriderinc/cloud_platform_nextjs/commit/7b67935b22b8090721d25907e6910e5a23c6ce79))
+* course page layout ([629403e](https://github.com/lightriderinc/cloud_platform_nextjs/commit/629403eac8607b3f6be74c136a2699c2217a9691))
+* courses coming soon section ([05a50c6](https://github.com/lightriderinc/cloud_platform_nextjs/commit/05a50c69d872935d78cc2afb31b608b625aed7b0))
+* dashboard cards updated + entropy card removed ([0463550](https://github.com/lightriderinc/cloud_platform_nextjs/commit/04635503aea350d86017d0af58b02348233fe4c0))
+* dashboard getting started layout fixed ([3598a4a](https://github.com/lightriderinc/cloud_platform_nextjs/commit/3598a4a47233b20768e8ce11727b059aad33229f))
+* gate shapes fixed ([e0d77f6](https://github.com/lightriderinc/cloud_platform_nextjs/commit/e0d77f6ffdf27fc77635f22fb65d6c1f1ff683b9))
+* half adder interactive schematic added ([c3d3d8f](https://github.com/lightriderinc/cloud_platform_nextjs/commit/c3d3d8fd96272e42777556ad57b73eb323df6481))
+* infobox link weight updated ([0413ceb](https://github.com/lightriderinc/cloud_platform_nextjs/commit/0413ceb186d57a1cb085e58223de58708e434aaa))
+* invite count in panel updated ([ec51c9a](https://github.com/lightriderinc/cloud_platform_nextjs/commit/ec51c9aa8aae09b03c4eb748e04140da6e6dca2e))
+* invite status badges updated ([af0750b](https://github.com/lightriderinc/cloud_platform_nextjs/commit/af0750bbeabdfe934fb31c866b1f02ef350c5747))
+* link invites by email when the invite cookie is lost; bound date of birth ([d3dc528](https://github.com/lightriderinc/cloud_platform_nextjs/commit/d3dc5283ed59232d78847f7dadc27cd20dafe80a))
+* logical gate explorer cleaned up ([bf9e23a](https://github.com/lightriderinc/cloud_platform_nextjs/commit/bf9e23ae2ec21de60d5afed1f7b86a76b412fdba))
+* payment history updated to payment & history ([8d21d5f](https://github.com/lightriderinc/cloud_platform_nextjs/commit/8d21d5f8dfb0556e7d66a078d829667feeb73d03))
+* plain transactional invite email so Gmail files it in Primary ([ba25f4a](https://github.com/lightriderinc/cloud_platform_nextjs/commit/ba25f4aed1758b00823d002144940f2ad7422e6c))
+* quantum 101 coming soon ([c17ff89](https://github.com/lightriderinc/cloud_platform_nextjs/commit/c17ff895d8f253fb9dd5f3f1f8ef77c2d7c6583d))
+* quantum-compute page renamed to purchase ([a2c5b93](https://github.com/lightriderinc/cloud_platform_nextjs/commit/a2c5b9399f0620d47f73c4755af0c35ceff748ab))
+* refer-earn updated to rewards ([b863b32](https://github.com/lightriderinc/cloud_platform_nextjs/commit/b863b324a5931bd6b1d39e2fd35e0c0ff156486e))
+* removed balance page + credit balance moved to credit management page + payment method moved to payment & history ([21be330](https://github.com/lightriderinc/cloud_platform_nextjs/commit/21be3305aed21f6d9c11a090b37ab476538e4148))
+* return expected failures from account server actions; stop signed-in SSO redirects ([eb4a088](https://github.com/lightriderinc/cloud_platform_nextjs/commit/eb4a088c8213d69143c80b8305d4c5f32a7bb8c4))
+* send credits panel updated ([c512822](https://github.com/lightriderinc/cloud_platform_nextjs/commit/c51282245fda10629ee327cc7f67c9eac1373a97))
+* share and rewards tabs style updated ([3d502f4](https://github.com/lightriderinc/cloud_platform_nextjs/commit/3d502f4ec89e0b309677519f5ca9dd0cddbfad36))
+* share credits page moved under credit management ([6bee385](https://github.com/lightriderinc/cloud_platform_nextjs/commit/6bee3858dbe9e79fa93d9b64ce144621ca754050))
+* show only transfers in Share Credits history, not referral rewards ([9525f51](https://github.com/lightriderinc/cloud_platform_nextjs/commit/9525f512c1d7ad1cc581fe2af8b86b417953a18f))
+* stop session sync from re-running on every navigation ([40d9577](https://github.com/lightriderinc/cloud_platform_nextjs/commit/40d9577cc1c36a5ab5ec79769ddd0c6fe48630c4))
+* stop silent SSO check from destroying in-progress form input ([219d977](https://github.com/lightriderinc/cloud_platform_nextjs/commit/219d977173ea0c1523ac4d45b50f3d9a2f6b585c))
+* tab section titles updated ([4bb7463](https://github.com/lightriderinc/cloud_platform_nextjs/commit/4bb7463586ad999ab0570442e5e14048c3813dc2))
+* title font weight updated ([e57f92d](https://github.com/lightriderinc/cloud_platform_nextjs/commit/e57f92d3c692a7edad879c084ee6cfbff89562de))
+* update send invites ([857f0da](https://github.com/lightriderinc/cloud_platform_nextjs/commit/857f0da78de18ebfa6ef39d44c9f8d4d50014466))
+* updated  buy credits panel ([66fb995](https://github.com/lightriderinc/cloud_platform_nextjs/commit/66fb99593fe80933a193e93ce875917f76805aac))
+* updated "counterparty" in send credits tables ([4bed71f](https://github.com/lightriderinc/cloud_platform_nextjs/commit/4bed71ffdaf8a9bcece147cd3680efb061e5e4cd))
+* updated buy credits card ([b19099f](https://github.com/lightriderinc/cloud_platform_nextjs/commit/b19099f2c6316c6f4f15a1208cfac97d91782ab5))
+* updated changes in routes ([304c5e0](https://github.com/lightriderinc/cloud_platform_nextjs/commit/304c5e0a1148852cc31951717b110abe98a8fcf0))
+* updated credits page to manage credits ([c5a165d](https://github.com/lightriderinc/cloud_platform_nextjs/commit/c5a165de437623bbc48e6c30116b746b1f84eb71))
+* updated max rows to match quota if available ([bb565aa](https://github.com/lightriderinc/cloud_platform_nextjs/commit/bb565aa40e0f3583fd170b9f9e9bec7e09b98c3f))
+* updated quantum course ([2cf3bcf](https://github.com/lightriderinc/cloud_platform_nextjs/commit/2cf3bcfe56f8d9889f7456a2dc42e8d7dea1cbc4))
+* updated sign in required panel style ([6ed0283](https://github.com/lightriderinc/cloud_platform_nextjs/commit/6ed02836eb22ff4d6e6ab6552a6f710340285779))
+* updated table navigation for share credits and rewards ([b85559c](https://github.com/lightriderinc/cloud_platform_nextjs/commit/b85559c2be781652774c1534a0c08fc98430746e))
+* usage updated to balance + purchases updated to credits ([3d7483e](https://github.com/lightriderinc/cloud_platform_nextjs/commit/3d7483e3d134c9bc0f9bd208f91f2e4cb4595c5d))
+* welcome page cards updated ([314ac65](https://github.com/lightriderinc/cloud_platform_nextjs/commit/314ac65e1de97951310d41e16683ce33a9c6abf2))
+
+
+### Features
+
+* added classical computing course ([629f974](https://github.com/lightriderinc/cloud_platform_nextjs/commit/629f9746dd2b6d28d0d61e71323c0648191d6b2d))
+* classroom page init + beginner blackboard ([66d9f10](https://github.com/lightriderinc/cloud_platform_nextjs/commit/66d9f10487104afd618bc605c82925accf0eef19))
+* derive Colab branch from deployment, uv installs, SDK 1.5.2 ([0484ad7](https://github.com/lightriderinc/cloud_platform_nextjs/commit/0484ad700939a865ac08661ece2d01bbfac9c8c1))
+* quantum 101 course ([b1327ba](https://github.com/lightriderinc/cloud_platform_nextjs/commit/b1327bab996ccba5dccce2062d10f0ba95037a8b))
+* referral reward 1000 credits each side; link invites by email fallback; bound date of birth ([bf56a66](https://github.com/lightriderinc/cloud_platform_nextjs/commit/bf56a6613c9d5677630882a530380628791da34d))
+* share credits between users by email ([2d1d5df](https://github.com/lightriderinc/cloud_platform_nextjs/commit/2d1d5dff93294ecc502472bb26ac57cfd146311b))
+
+## [2.2.1](https://github.com/lightriderinc/cloud_platform_nextjs/compare/v2.2.0...v2.2.1) (2026-09-15)
+
+
+### Bug Fixes
+
+* avatar image error fix ([b82b69e](https://github.com/lightriderinc/cloud_platform_nextjs/commit/b82b69e6d6d48d0b38b7adcdda7446b140477ec6))
+
+# [2.2.0](https://github.com/lightriderinc/cloud_platform_nextjs/compare/v2.1.0...v2.2.0) (2026-09-15)
+
+
+### Bug Fixes
+
+* added insufficient credits error in withdraw panel ([96225a9](https://github.com/lightriderinc/cloud_platform_nextjs/commit/96225a9abe1baba0bd2109baf748bea8d5364607))
+* badge styles ([e900dd1](https://github.com/lightriderinc/cloud_platform_nextjs/commit/e900dd1f73747e6e3bd21562b56202eb29b314c6))
+* chiplet text readable ([dbba3f1](https://github.com/lightriderinc/cloud_platform_nextjs/commit/dbba3f1e9da639690a6e5655314d712f14363cc5))
+* consistent card backgrounds ([d1c3638](https://github.com/lightriderinc/cloud_platform_nextjs/commit/d1c36384e8b91803ab8a84346e90106d05988b5e))
+* dashboard getting started cards updated ([a760a17](https://github.com/lightriderinc/cloud_platform_nextjs/commit/a760a17d47622843e55674935d6d3dd7d2f58846))
+* entropy experiment structure update ([c441c54](https://github.com/lightriderinc/cloud_platform_nextjs/commit/c441c5475d1464f2d930f016593089293ed219f6))
+* experiment chiplet tooltip text ([879236e](https://github.com/lightriderinc/cloud_platform_nextjs/commit/879236ee59f65c95a0f2070ac304cc91710c2c85))
+* higher than max bit numbers not allowed in withdrawal panel ([ad14061](https://github.com/lightriderinc/cloud_platform_nextjs/commit/ad14061567fb57d654b293888d4fd224b281c176))
+* live measurement temporarily unavailable ([d862735](https://github.com/lightriderinc/cloud_platform_nextjs/commit/d862735b903a03907bb5316aa45a3761aad6f8ba))
+* logo updated ([8df4425](https://github.com/lightriderinc/cloud_platform_nextjs/commit/8df44253994a28e6f48d4815d9c49a80e1a0658f))
+* minor dashboard style issues ([f84b782](https://github.com/lightriderinc/cloud_platform_nextjs/commit/f84b7828894d729b30610461bf27bbd45534c5e0))
+* moved experiments to cepheus tabs ([0db64f1](https://github.com/lightriderinc/cloud_platform_nextjs/commit/0db64f1e8c1b4907a85f769c241efabb9494bec0))
+* scrollable backend page tabs ([16ab6b0](https://github.com/lightriderinc/cloud_platform_nextjs/commit/16ab6b058acfc12f2b0114e8691ef97742411f5c))
+* skeleton load added to experiments page ([1d9523c](https://github.com/lightriderinc/cloud_platform_nextjs/commit/1d9523c7cd5ae91cffa045644281456d5bbe886e))
+* updated chiplet gradient representation ([acee42a](https://github.com/lightriderinc/cloud_platform_nextjs/commit/acee42af9ad6bc82ed0a7e85a502f5040b8c3a10))
+* updated experiments update date ([2b56135](https://github.com/lightriderinc/cloud_platform_nextjs/commit/2b56135de620d88e516afdc0b8a9ee737fd9faba))
+* updated open graph ([8577baf](https://github.com/lightriderinc/cloud_platform_nextjs/commit/8577baf3021f0a3ed8f7f1b30d97d32e12dee7c7))
+* user plans removed for now ([8ab4ed4](https://github.com/lightriderinc/cloud_platform_nextjs/commit/8ab4ed48aafbaf164c3cb51188331d7ba99c5a69))
+* withdrawal credit error messages ([35947d0](https://github.com/lightriderinc/cloud_platform_nextjs/commit/35947d03bec8e99c013e17cd01af53016de27b4e))
+
+
+### Features
+
+* dashboard updates section ([9e2d451](https://github.com/lightriderinc/cloud_platform_nextjs/commit/9e2d451c757e887c015ffa23dea62fbbb98f7344))
+* interactive tour for entropy experiment ([15842e8](https://github.com/lightriderinc/cloud_platform_nextjs/commit/15842e88335628c2d2410e6f457d7e4dcd4bd97e))
+
+# [2.1.0](https://github.com/lightriderinc/cloud_platform_nextjs/compare/v2.0.1...v2.1.0) (2026-08-28)
+
+
+### Bug Fixes
+
+* added back button to second layer nav pages ([c339338](https://github.com/lightriderinc/cloud_platform_nextjs/commit/c339338d59dfdf50b8de476c26ce2c0ab64fe103))
+* added endpoint field to logto.ts to sattisfy sdk and custom logto-management ([2b28b19](https://github.com/lightriderinc/cloud_platform_nextjs/commit/2b28b19ff809f59ba750dfeeedf38b5a3580f263))
+* added fallback to base URL to avoid typescript fail ([7a01048](https://github.com/lightriderinc/cloud_platform_nextjs/commit/7a01048d5626c9893457ddd92572ec97e0e113cf))
+* added median to error rate legend in backend cards ([d6388fe](https://github.com/lightriderinc/cloud_platform_nextjs/commit/d6388fe549b65afb2aacd23c025aafefe5a8d203))
+* added OG image ([a3c5c62](https://github.com/lightriderinc/cloud_platform_nextjs/commit/a3c5c6242db619425ebc81c3f11130ad6cba99c7))
+* added reservation page skeleton load ([9899126](https://github.com/lightriderinc/cloud_platform_nextjs/commit/9899126749dfff164b33ff304ff30283bbe0a30c))
+* added skeleton loading to topology page ([6c5e642](https://github.com/lightriderinc/cloud_platform_nextjs/commit/6c5e642a160211889dff7df8d92dd1d03dda95d4))
+* backend connect skeleton load update ([e6c410e](https://github.com/lightriderinc/cloud_platform_nextjs/commit/e6c410ecda25b1a484dc6b01057147123ae1302d))
+* backends catalog sort updated ([aefab10](https://github.com/lightriderinc/cloud_platform_nextjs/commit/aefab10cc8a0a2f5f7ffb0575abccca5fbb49782))
+* base url in logto account ([302b28a](https://github.com/lightriderinc/cloud_platform_nextjs/commit/302b28ae1f9da287a9672036b8a3b3a8b0a2feb7))
+* book a slot card added ([83d623c](https://github.com/lightriderinc/cloud_platform_nextjs/commit/83d623c582749b404bf65059a3d774ad0628e91d))
+* Changed base URL. Again. ([ea70015](https://github.com/lightriderinc/cloud_platform_nextjs/commit/ea700153e3a4406e421ab70f01be9870da9cfe71))
+* Changed process.env call to as string ([8b9eacd](https://github.com/lightriderinc/cloud_platform_nextjs/commit/8b9eacdf2120af9c8c65729794a9a49d02484c87))
+* corridor ranking colors mapped ([56e829b](https://github.com/lightriderinc/cloud_platform_nextjs/commit/56e829b784c700fda5bbd6c73526456cf5563d63))
+* display account info ([83e0f95](https://github.com/lightriderinc/cloud_platform_nextjs/commit/83e0f9505d619e9ce00359ab25156e2621f04ca7))
+* jobs empty state updated ([c1bf5c8](https://github.com/lightriderinc/cloud_platform_nextjs/commit/c1bf5c8c8e402d17a3e30a119cdc386d5ad04a84))
+* non authorized tabs ([f07fc0d](https://github.com/lightriderinc/cloud_platform_nextjs/commit/f07fc0d259a2018b7f3ff1117dfd768db86454d6))
+* processor map qubit colors reflect fRB ([a7e179a](https://github.com/lightriderinc/cloud_platform_nextjs/commit/a7e179ad7959931c25835b3d22eb33e4f2dcbbc8))
+* rigetti backend tab links ([3c372e0](https://github.com/lightriderinc/cloud_platform_nextjs/commit/3c372e05521867c2b1b025f745af366787c16520))
+* runtime pricing updated ([fafa163](https://github.com/lightriderinc/cloud_platform_nextjs/commit/fafa163c616efab92710f909d34c7341020e9f03))
+* skeleton load for backend connect section ([9e5e067](https://github.com/lightriderinc/cloud_platform_nextjs/commit/9e5e0671fda2c89417306f2054a7e6d3b3b8e4f0))
+* submitting jobs only available when active reservation for rigetti ([864fb72](https://github.com/lightriderinc/cloud_platform_nextjs/commit/864fb72ebcc20f3d13f391a399442f59f5bba5f3))
+* tab switching speed fixed ([2bf3924](https://github.com/lightriderinc/cloud_platform_nextjs/commit/2bf3924233d4d52e52f543eaa96361aa4f2aa05a))
+* tab urls and redirect ([48050e0](https://github.com/lightriderinc/cloud_platform_nextjs/commit/48050e0da6785381880971a867258c2e509f8566))
+* updated calendar colors ([650eeee](https://github.com/lightriderinc/cloud_platform_nextjs/commit/650eeee294c4a3063f77a6516f45dc7aa4c52e23))
+* updated legal pages ([9f760f6](https://github.com/lightriderinc/cloud_platform_nextjs/commit/9f760f676d1fe8e8c735f3d1ccf0656409546e32))
+* updated reservation page skeleton load ([2b525be](https://github.com/lightriderinc/cloud_platform_nextjs/commit/2b525bebff66b49f06fd20acdab3bf82a6eeaf4a))
+* updated sdk docs links ([6ca3022](https://github.com/lightriderinc/cloud_platform_nextjs/commit/6ca302212f8f714fadb0832b2b9f70e82ae1293c))
+
+
+### Features
+
+* added dashboard reservation section for active/upcoming reservations ([c4eb610](https://github.com/lightriderinc/cloud_platform_nextjs/commit/c4eb61051f702d98ff173b22ee7b26668d5684e2))
+* Cepheus dedicated page ([3d6fa0e](https://github.com/lightriderinc/cloud_platform_nextjs/commit/3d6fa0ee8adf2329e317eeafd40dcd088c3d420a))
+
+## [2.0.1](https://github.com/lightriderinc/cloud_platform_nextjs/compare/v2.0.0...v2.0.1) (2026-08-10)
+
+
+### Bug Fixes
+
+* applications grid + new application tags updated ([91721d0](https://github.com/lightriderinc/cloud_platform_nextjs/commit/91721d034b52e17b5597952c854a0ad86e1ac0ce))
+* coming soon backends styles updated ([f7ccde5](https://github.com/lightriderinc/cloud_platform_nextjs/commit/f7ccde515a3651f1d3496dc471dc7fcbd2d7c8de))
+* purchase history link ([72f96cc](https://github.com/lightriderinc/cloud_platform_nextjs/commit/72f96ccd7520367a078134344f90e97e504aa141))
+* updated application grid layout + unavailable backend styles ([610a78e](https://github.com/lightriderinc/cloud_platform_nextjs/commit/610a78efae4755f2f09b14fb01d0a223c6da2a72))
+
+## [1.13.7](https://github.com/lightriderinc/cloud_platform_nextjs/compare/v1.13.6...v1.13.7) (2026-08-07)
+
+
+### Bug Fixes
+
+* constant refresh no longer causes offline machine status ([a0f69b6](https://github.com/lightriderinc/cloud_platform_nextjs/commit/a0f69b662b735888e6b89ab674106055c9f0b097))
+
+## [1.13.6](https://github.com/lightriderinc/cloud_platform_nextjs/compare/v1.13.5...v1.13.6) (2026-08-07)
+
+
+### Bug Fixes
+
+* avatar update updated + bonus token message ([bbdc7e9](https://github.com/lightriderinc/cloud_platform_nextjs/commit/bbdc7e99224216030490e541ab62bed9846b0b44))
+* hint icon updated + shots hint ([a293926](https://github.com/lightriderinc/cloud_platform_nextjs/commit/a29392621eda622e3a79432413f8adcaf61511dc))
+* Merge conflict caused import for avatar module to get dropped ([e2f5fe4](https://github.com/lightriderinc/cloud_platform_nextjs/commit/e2f5fe4df9fe7e5307a47bd1b0842764241bdb46))
+* update bonus tokens messaging ([20ca4be](https://github.com/lightriderinc/cloud_platform_nextjs/commit/20ca4be2954b3b009f922d6c61d0b9690822a228))
+
+## [1.13.5](https://github.com/lightriderinc/cloud_platform_nextjs/compare/v1.13.4...v1.13.5) (2026-08-06)
+
+
+### Bug Fixes
+
+* purchase history page added ([cb83ebc](https://github.com/lightriderinc/cloud_platform_nextjs/commit/cb83ebcd3dfb5d65a451c932340c74946a49df75))
+* purchase history page added ([153f216](https://github.com/lightriderinc/cloud_platform_nextjs/commit/153f2169638c9a69c50a059ee8538606cf7cf9f9))
+
+## [1.13.4](https://github.com/lightriderinc/cloud_platform_nextjs/compare/v1.13.3...v1.13.4) (2026-08-06)
+
+
+### Bug Fixes
+
+* updated purchase compute tokens page ([d82224f](https://github.com/lightriderinc/cloud_platform_nextjs/commit/d82224fc4714621f4acb6e8807f0a4d36a0dcc9d))
+* updated purchase compute tokens page ([7c10253](https://github.com/lightriderinc/cloud_platform_nextjs/commit/7c10253d8854a321773d0e6f9a491ed2af9f9f8a))
+
+## [1.13.3](https://github.com/lightriderinc/cloud_platform_nextjs/compare/v1.13.2...v1.13.3) (2026-08-06)
+
+
+### Bug Fixes
+
+* constrain ModalShell height so long content scrolls instead of overflowing ([70094e0](https://github.com/lightriderinc/cloud_platform_nextjs/commit/70094e0e5ef4a309dd9ac8897cb5ff5e39cf3d3e))
+* quantum vault application updated ([2983bc9](https://github.com/lightriderinc/cloud_platform_nextjs/commit/2983bc9fa17f2a364bbef4c0cbe52bf2a8d0e081))
+* restored get entropy modal to original work flow. 3 step process ([379eecc](https://github.com/lightriderinc/cloud_platform_nextjs/commit/379eecc0f8b925065637efce5d96f7879880896a))
+* updated entropy and application modals ([5a125c4](https://github.com/lightriderinc/cloud_platform_nextjs/commit/5a125c45275174be057c0d8e79b8f0123355fa0b))
+* updated quantum signer modal ([9ca0817](https://github.com/lightriderinc/cloud_platform_nextjs/commit/9ca0817b8b6b19dcd9fe47cb82ae52882cf03f89))
+* user card pointer ([1c8729c](https://github.com/lightriderinc/cloud_platform_nextjs/commit/1c8729c5064c7f4ed255fbe7f05f48c4acd9b480))
+
 ## [1.13.2](https://github.com/lightriderinc/cloud_platform_nextjs/compare/v1.13.1...v1.13.2) (2026-08-05)
 
 

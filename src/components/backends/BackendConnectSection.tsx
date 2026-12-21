@@ -29,11 +29,8 @@ import InfoBox from "../InfoBox";
 // until this entry, the real card silently fell through to the generic
 // notebook instead of a 404, which is why the gap went unnoticed.
 //
-// The branch in the URL is no longer hardcoded: COLAB_NOTEBOOKS_BASE_URL is
-// built from the deployment's own git ref (see lib/colab.ts), so a preview
-// links at the notebooks in the branch it was built from and production links
-// at main. The sequencing gap this comment used to warn about — a new
-// notebook 404ing in Colab until its branch merged — no longer exists.
+// Every link points at the notebooks on main (see lib/colab.ts), so a new
+// notebook only opens in Colab once it is merged to main.
 const COLAB_NOTEBOOK_BY_BACKEND: Record<string, string> = {
   "iqm-garnet": "quantum-quickstart-iqm-garnet.ipynb",
   "iqm-emerald": "quantum-quickstart-iqm-emerald.ipynb",
@@ -50,8 +47,7 @@ const COLAB_NOTEBOOK_BY_BACKEND: Record<string, string> = {
 
 function colabUrl(backendId: string | null): string {
   const notebook =
-    (backendId && COLAB_NOTEBOOK_BY_BACKEND[backendId]) ||
-    "quantum-quickstart.ipynb";
+    (backendId && COLAB_NOTEBOOK_BY_BACKEND[backendId]) || "quantum-quickstart.ipynb";
   return `${COLAB_NOTEBOOKS_BASE_URL}/${notebook}`;
 }
 
@@ -320,32 +316,30 @@ export default function BackendConnectSection({
               {copied ? "Copied" : "Copy code"}
             </button>
           </div>
-          {isReservedOnlyBackend && !hasActiveReservation ? (
-            <div className="flex flex-row">
+          <div className="flex flex-row gap-3">
+            <a
+              href={colabUrl(quantumBackendId)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex w-fit items-center gap-1.5 default-radius border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
+            >
+              Google Colab quickstart <MdOpenInNew className="text-base" />
+            </a>
+            {isReservedOnlyBackend && !hasActiveReservation ? (
               <LRButton
                 variant="primary"
                 onClick={() => router.push(RESERVATION_PAGE_HREF)}
               >
                 Book a reservation
               </LRButton>
-            </div>
-          ) : (
-            <div className="flex flex-row gap-3">
-              <a
-                href={colabUrl(quantumBackendId)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex w-fit items-center gap-1.5 default-radius border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
-              >
-                Google Colab quickstart <MdOpenInNew className="text-base" />
-              </a>
-              {onSubmitJob && (
+            ) : (
+              onSubmitJob && (
                 <LRButton variant="primary" onClick={onSubmitJob}>
                   Submit a sample circuit
                 </LRButton>
-              )}
-            </div>
-          )}
+              )
+            )}
+          </div>
         </>
       )}
     </div>
