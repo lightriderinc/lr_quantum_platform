@@ -1,5 +1,6 @@
 "use client";
 
+import IonChainMap from "@/components/backends/IonChainMap";
 import CopyButton from "@/components/ui/CopyButton";
 import DownloadButton from "@/components/ui/DownloadButton";
 import { backendCondition, formatQueueTime } from "@/lib/backends/availability";
@@ -126,6 +127,7 @@ export default function IonqBackendDetails({
 function IonqDetailTables({ details }: { details: IonqDeviceDetails }) {
   const c = details.characterization;
   const calculatedAt = parseCharacterizationDate(c?.date);
+  const topology = formatTopology(c?.topology, details.qubits);
   const caps = details.capabilities;
   const capabilityRows: Row[] = [
     { label: "Supported gates", value: formatCapabilityList(caps?.supported_gates) },
@@ -136,6 +138,13 @@ function IonqDetailTables({ details }: { details: IonqDeviceDetails }) {
 
   return (
     <>
+      {topology === "all-to-all" && details.qubits && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-base font-semibold">Qubit map</h2>
+          <IonChainMap qubits={details.qubits} />
+        </section>
+      )}
+
       {c && (
         <section className="flex flex-col gap-3">
           <div>
@@ -151,7 +160,7 @@ function IonqDetailTables({ details }: { details: IonqDeviceDetails }) {
           <DetailTable
             caption="Characterization"
             rows={[
-              { label: "Topology", value: formatTopology(c.topology, details.qubits) },
+              { label: "Topology", value: topology },
               { label: "1Q error", value: formatErrorPercent(c.median_error?.["1q"]) },
               { label: "2Q error", value: formatErrorPercent(c.median_error?.["2q"]) },
               { label: "SPAM error", value: formatErrorPercent(c.median_error?.spam) },
