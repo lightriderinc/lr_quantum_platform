@@ -7,7 +7,8 @@ import type { Backend, BackendStatus, BackendStatusInfo, BackendType } from "@/t
 // as unavailable.
 //
 // IonQ is trapped-ion with all-to-all connectivity: no chiplets, no lattice,
-// so the cards carry no qubitMap and the detail modal shows none.
+// so the cards carry no qubitMap. The detail modal draws the ion chain
+// instead (IonChainMap), from the details call's topology.
 
 /** One qpu-proxy IonQ device: `ionqBackend` is the key it reports under in IonQ's listing. */
 interface IonqDevice {
